@@ -1,0 +1,985 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Party Rentals — Admin</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='46' fill='%23FF3E7F'/%3E%3Ccircle cx='50' cy='50' r='20' fill='%23FFF8EE'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Nunito:wght@400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{
+  --cream:#FFF8EE; --surface:#FFFFFF; --surface-2:#FFF3E1; --surface-3:#FCEBCF;
+  --border:#F0E2C8; --border-dark:#E6D3AD;
+  --ink:#1E2340; --ink-dim:#5B5F78; --ink-faint:#9497AC;
+  --pink:#FF3E7F; --pink-dark:#E11F5C; --pink-bg:rgba(255,62,127,.10);
+  --teal:#0FB8A6; --teal-dark:#0A9585; --teal-bg:rgba(15,184,166,.12);
+  --yellow:#FFC845; --yellow-dark:#E0A824; --yellow-bg:rgba(255,200,69,.18);
+  --success:#2FAE66; --success-bg:rgba(47,174,102,.12);
+  --danger:#E0483C; --danger-bg:rgba(224,72,60,.10);
+  --radius:12px; --radius-lg:18px;
+  --font-display:'Baloo 2',sans-serif; --font-body:'Nunito',sans-serif; --font-ticket:'Space Mono',monospace;
+  --sidebar-w:230px;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--cream);color:var(--ink);font-family:var(--font-body);font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased;}
+img{max-width:100%;display:block;}
+a{color:inherit;text-decoration:none;}
+button,input,select,textarea{font-family:inherit;font-size:inherit;color:inherit;}
+button{cursor:pointer;}
+h1,h2,h3{font-family:var(--font-display);font-weight:700;letter-spacing:-.01em;line-height:1.05;}
+.ticket{font-family:var(--font-ticket);}
+:focus-visible{outline:3px solid var(--teal);outline-offset:2px;}
+
+/* ---------- LOGIN ---------- */
+#login-view{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;}
+.login-card{width:100%;max-width:380px;background:var(--surface);border:3px solid var(--ink);border-radius:var(--radius-lg);padding:34px;box-shadow:0 8px 0 rgba(30,35,64,.12);}
+.login-brand{display:flex;align-items:center;gap:10px;font-family:var(--font-display);font-weight:800;font-size:21px;margin-bottom:6px;}
+.login-mark{width:30px;height:30px;border-radius:50%;background:var(--pink);display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.login-mark::after{content:'';width:12px;height:12px;border-radius:50%;background:var(--cream);}
+.login-card .eyebrow{font-family:var(--font-ticket);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-faint);margin-bottom:24px;}
+.login-error{background:var(--danger-bg);color:var(--danger);border-radius:10px;padding:10px 12px;font-size:13px;margin-bottom:14px;display:none;font-weight:600;}
+.login-error.show{display:block;}
+
+/* ---------- FORM ELEMENTS ---------- */
+.field{margin-bottom:14px;}
+.field label{display:block;font-family:var(--font-ticket);font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-faint);margin-bottom:6px;}
+.field input,.field select,.field textarea{width:100%;background:var(--surface-2);border:2px solid var(--border-dark);color:var(--ink);padding:10px 12px;border-radius:10px;}
+.field input:focus,.field select:focus,.field textarea:focus{outline:none;border-color:var(--pink);}
+.field textarea{resize:vertical;min-height:76px;}
+.field-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.field-check{display:flex;align-items:center;gap:8px;margin-bottom:14px;}
+.field-check input{width:16px;height:16px;accent-color:var(--pink);}
+.field-check label{font-family:var(--font-body);font-size:13px;text-transform:none;letter-spacing:0;color:var(--ink);font-weight:600;}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:2px solid var(--ink);background:var(--surface);color:var(--ink);padding:9px 16px;border-radius:999px;font-weight:700;font-size:13px;box-shadow:0 3px 0 var(--ink);transition:.12s transform;}
+.btn:hover{transform:translateY(-1px);}
+.btn:active{transform:translateY(3px);box-shadow:none;}
+.btn-pink{background:var(--pink);border-color:var(--pink-dark);color:#fff;box-shadow:0 3px 0 var(--pink-dark);}
+.btn-danger{color:var(--danger);}
+.btn-sm{padding:6px 13px;font-size:12px;}
+.btn-block{width:100%;}
+.btn:disabled{opacity:.4;cursor:not-allowed;transform:none;box-shadow:none;}
+
+/* ---------- SHELL ---------- */
+#dashboard-view{display:none;min-height:100vh;}
+.shell{display:flex;min-height:100vh;}
+.sidebar{width:var(--sidebar-w);flex-shrink:0;background:var(--ink);color:#fff;display:flex;flex-direction:column;position:sticky;top:0;height:100vh;overflow-y:auto;}
+.sidebar-brand{display:flex;align-items:center;gap:10px;padding:20px 18px;border-bottom:1px solid #383c5c;font-family:var(--font-display);font-weight:800;font-size:16px;}
+.sidebar-brand .login-mark{width:26px;height:26px;}
+.sidebar nav{padding:14px 10px;flex:1;}
+.side-link{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:999px;color:#c2c4dd;font-size:13.5px;font-weight:700;margin-bottom:2px;}
+.side-link:hover{background:#2a2f52;color:#fff;}
+.side-link.active{background:var(--pink);color:#fff;}
+.side-link svg{width:16px;height:16px;flex-shrink:0;}
+.sidebar-foot{padding:14px 18px;border-top:1px solid #383c5c;}
+.sidebar-foot .btn{background:#2a2f52;border-color:#2a2f52;color:#fff;box-shadow:none;}
+.main-col{flex:1;min-width:0;display:flex;flex-direction:column;}
+.topbar{position:sticky;top:0;z-index:10;background:rgba(255,248,238,.92);backdrop-filter:blur(8px);border-bottom:3px solid var(--ink);padding:18px 28px;display:flex;align-items:center;justify-content:space-between;}
+.topbar h1{font-size:23px;}
+.content{padding:28px;flex:1;}
+
+/* ---------- STAT CARDS ---------- */
+.stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:28px;}
+.stat-card{background:var(--surface);border:3px solid var(--ink);border-radius:var(--radius-lg);padding:20px;box-shadow:0 5px 0 rgba(30,35,64,.1);}
+.stat-card .lbl{font-family:var(--font-ticket);font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--ink-faint);margin-bottom:8px;}
+.stat-card .val{font-family:var(--font-ticket);font-size:27px;font-weight:700;color:var(--pink-dark);}
+
+/* ---------- PANEL ---------- */
+.panel{background:var(--surface);border:3px solid var(--ink);border-radius:var(--radius-lg);box-shadow:0 5px 0 rgba(30,35,64,.08);}
+.panel-head{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:2px solid var(--border);flex-wrap:wrap;gap:10px;}
+.panel-head h2{font-size:17px;}
+
+/* ---------- TABLE ---------- */
+table{width:100%;border-collapse:collapse;}
+th{text-align:left;font-family:var(--font-ticket);font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--ink-faint);padding:11px 20px;border-bottom:2px solid var(--border);white-space:nowrap;}
+td{padding:12px 20px;border-bottom:1px solid var(--border);font-size:13.5px;vertical-align:middle;}
+tr:last-child td{border-bottom:none;}
+tbody tr:hover{background:var(--surface-2);}
+.row-thumb{width:38px;height:38px;border-radius:10px;background:var(--surface-2);border:2px solid var(--border-dark);overflow:hidden;flex-shrink:0;}
+.row-thumb img{width:100%;height:100%;object-fit:cover;}
+.name-cell{display:flex;align-items:center;gap:10px;}
+.td-actions{display:flex;gap:6px;justify-content:flex-end;}
+.table-wrap{overflow-x:auto;}
+.empty-row td{text-align:center;color:var(--ink-faint);padding:44px 20px;}
+
+/* ---------- BADGE / TOGGLE ---------- */
+.badge{display:inline-flex;align-items:center;gap:5px;font-family:var(--font-ticket);font-size:10.5px;letter-spacing:.03em;text-transform:uppercase;padding:4px 10px;border-radius:20px;white-space:nowrap;font-weight:700;}
+.badge-ok{background:var(--success-bg);color:var(--success);}
+.badge-warn{background:var(--yellow-bg);color:var(--yellow-dark);}
+.badge-danger{background:var(--danger-bg);color:var(--danger);}
+.badge-accent{background:var(--teal-bg);color:var(--teal-dark);}
+.badge-muted{background:var(--surface-3);color:var(--ink-faint);}
+.toggle{position:relative;display:inline-block;width:38px;height:22px;flex-shrink:0;}
+.toggle input{opacity:0;width:0;height:0;}
+.toggle .track{position:absolute;inset:0;background:var(--surface-3);border:2px solid var(--border-dark);border-radius:20px;transition:.15s;}
+.toggle .track::before{content:'';position:absolute;width:12px;height:12px;left:2px;top:2px;background:var(--ink-faint);border-radius:50%;transition:.15s;}
+.toggle input:checked + .track{background:var(--success-bg);border-color:var(--success);}
+.toggle input:checked + .track::before{transform:translateX(16px);background:var(--success);}
+
+/* ---------- MODAL ---------- */
+#modal-host{position:fixed;inset:0;z-index:100;display:none;}
+#modal-host.show{display:block;}
+.modal-backdrop{position:absolute;inset:0;background:rgba(30,35,64,.55);}
+.modal-card{position:relative;max-width:640px;width:calc(100% - 40px);margin:5vh auto;background:var(--surface);border:3px solid var(--ink);border-radius:var(--radius-lg);max-height:90vh;display:flex;flex-direction:column;}
+.modal-card form{display:flex;flex-direction:column;flex:1;min-height:0;}
+.modal-head{display:flex;align-items:center;justify-content:space-between;padding:18px 22px;border-bottom:2px solid var(--border);flex-shrink:0;}
+.modal-head h3{font-size:18px;}
+.modal-close{width:30px;height:30px;display:flex;align-items:center;justify-content:center;border-radius:50%;color:var(--ink-faint);}
+.modal-close:hover{background:var(--surface-2);color:var(--ink);}
+.modal-body{padding:22px;overflow-y:auto;flex:1;}
+.modal-foot{padding:16px 22px;border-top:2px solid var(--border);display:flex;justify-content:flex-end;gap:10px;flex-shrink:0;}
+
+/* ---------- MEDIA MANAGER ---------- */
+.media-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:10px;margin:12px 0;}
+.media-thumb{position:relative;aspect-ratio:1/1;border-radius:10px;overflow:hidden;background:var(--surface-2);border:2px solid var(--border-dark);}
+.media-thumb img,.media-thumb video{width:100%;height:100%;object-fit:cover;}
+.media-thumb .rm{position:absolute;top:3px;right:3px;width:20px;height:20px;background:rgba(30,35,64,.75);color:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;}
+.file-drop{border:2px dashed var(--border-dark);border-radius:10px;padding:16px;text-align:center;font-size:12.5px;color:var(--ink-faint);cursor:pointer;font-weight:700;}
+.file-drop:hover{border-color:var(--pink);}
+
+/* ---------- CALENDAR ---------- */
+.cal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;}
+.cal-dow{text-align:center;font-family:var(--font-ticket);font-size:10px;color:var(--ink-faint);text-transform:uppercase;padding:6px 0;font-weight:700;}
+.cal-cell{min-height:86px;border:2px solid var(--border);border-radius:10px;padding:6px;background:var(--surface-2);cursor:pointer;display:flex;flex-direction:column;gap:3px;overflow:hidden;}
+.cal-cell:hover{border-color:var(--ink);}
+.cal-cell.empty{background:transparent;border:none;cursor:default;}
+.cal-cell.blocked{background:repeating-linear-gradient(45deg,var(--danger-bg),var(--danger-bg) 6px,transparent 6px,transparent 12px);}
+.cal-cell.today{border-color:var(--pink);border-width:3px;}
+.cal-daynum{font-family:var(--font-ticket);font-weight:700;font-size:12px;}
+.cal-pill{font-size:9.5px;background:var(--teal-bg);color:var(--teal-dark);border-radius:6px;padding:2px 5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.cal-more{font-size:9.5px;color:var(--ink-faint);font-weight:700;}
+.blocked-row{display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);font-size:12.5px;}
+.blocked-row:last-child{border-bottom:none;}
+
+/* ---------- MISC ---------- */
+.empty-hint{text-align:center;padding:50px 20px;color:var(--ink-faint);}
+.loading-row{text-align:center;padding:50px 20px;color:var(--ink-faint);font-family:var(--font-ticket);font-size:12.5px;}
+.section-note{color:var(--ink-faint);font-size:12.5px;margin-bottom:16px;font-weight:600;}
+.hamburger-admin{display:none;}
+#toast-host{position:fixed;bottom:22px;right:22px;z-index:200;display:flex;flex-direction:column;gap:10px;}
+.toast{background:var(--ink);border:2px solid var(--ink);border-left:5px solid var(--teal);color:#fff;padding:13px 18px;border-radius:10px;font-size:13.5px;font-weight:600;box-shadow:0 6px 0 rgba(0,0,0,.15);min-width:240px;animation:toastIn .18s ease-out;}
+.toast.error{border-left-color:var(--pink);}
+.toast.success{border-left-color:var(--teal);}
+@keyframes toastIn{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
+
+@media (max-width:900px){
+  .stat-grid{grid-template-columns:1fr 1fr;}
+  .field-row{grid-template-columns:1fr;}
+  .sidebar{position:fixed;left:-260px;z-index:80;transition:left .2s;}
+  .sidebar.open{left:0;}
+  .hamburger-admin{display:flex;width:36px;height:36px;align-items:center;justify-content:center;border:2px solid var(--ink);border-radius:50%;background:var(--surface);}
+  .content{padding:18px;}
+  .topbar{padding:14px 18px;}
+}
+</style>
+</head>
+<body>
+
+<div id="login-view">
+  <div class="login-card">
+    <div class="login-brand"><span class="login-mark"></span> Party Rentals Admin</div>
+    <div class="eyebrow">Sign in to manage your bookings</div>
+    <div class="login-error" id="login-error"></div>
+    <form id="login-form">
+      <div class="field"><label>Email</label><input type="email" name="email" required autocomplete="username"></div>
+      <div class="field"><label>Password</label><input type="password" name="password" required autocomplete="current-password"></div>
+      <button class="btn btn-pink btn-block" type="submit" id="login-btn">Sign In</button>
+    </form>
+    <p style="margin-top:16px;color:var(--ink-faint);font-size:12px;font-weight:600;">Admin accounts are created in Supabase → Authentication → Users.</p>
+  </div>
+</div>
+
+<div id="dashboard-view">
+  <div class="shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-brand"><span class="login-mark"></span><span id="side-brand-name">Admin</span></div>
+      <nav id="side-nav"></nav>
+      <div class="sidebar-foot">
+        <a href="index.html" target="_blank" class="btn btn-block btn-sm" style="margin-bottom:8px;">View Site ↗</a>
+        <button class="btn btn-block btn-sm" id="logout-btn">Log Out</button>
+      </div>
+    </aside>
+    <div class="main-col">
+      <header class="topbar">
+        <div style="display:flex;align-items:center;gap:14px;">
+          <button class="hamburger-admin" id="sidebar-toggle">☰</button>
+          <h1 id="page-title">Overview</h1>
+        </div>
+        <span class="ticket" style="color:var(--ink-faint);font-size:12px;" id="admin-email"></span>
+      </header>
+      <main class="content" id="admin-content"></main>
+    </div>
+  </div>
+</div>
+
+<div id="modal-host"><div class="modal-backdrop" data-action="close-modal"></div><div class="modal-card" id="modal-card"></div></div>
+<div id="toast-host"></div>
+
+<script>
+/* =========================================================
+   CONFIG — fill in from your Supabase project
+   (separate Supabase project from the motorcycle parts store)
+   ========================================================= */
+const SUPABASE_URL = "https://cpwzqeibsqvkbuepdgyb.supabase.co";
+const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNwd3pxZWlic3F2a2J1ZXBkZ3liIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU3NTE2NDMsImV4cCI6MjEwMTMyNzY0M30.XML71Wsog749sDbIeRW809zVmmy7svP8sP9F5o30nrc";
+const supabaseC = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+/* =========================================================
+   STATE
+   ========================================================= */
+const state = {
+  session:null, view:'overview', calOffset:0,
+  categories:[], items:[], bookings:[], paymentMethods:[], storeSettings:{}, blockedDates:[],
+  loaded:false,
+};
+const PAYMENT_FIELD_MAP = {
+  bank: [['bank_name','Bank Name'],['account_name','Account Name'],['account_number','Account Number'],['routing_number','Routing Number']],
+  chime: [['chime_sign','$ChimeSign or Phone']],
+  zelle: [['zelle_contact','Zelle Email or Phone']],
+  applepay: [['applepay_contact','Apple Pay Contact']],
+  cashapp: [['cashtag','$Cashtag']],
+  bitcoin: [['wallet_address','BTC Wallet Address'],['network','Network Label']],
+};
+const STATUS_OPTS = ['pending_payment','payment_review','confirmed','out_for_delivery','completed','cancelled'];
+const STATUS_BADGE = { pending_payment:'warn', payment_review:'accent', confirmed:'ok', out_for_delivery:'accent', completed:'ok', cancelled:'danger' };
+
+/* =========================================================
+   UTILITIES
+   ========================================================= */
+function esc(str){ if(str===null||str===undefined) return ''; const d=document.createElement('div'); d.textContent=String(str); return d.innerHTML; }
+const moneyFmt = new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'});
+function money(n){ return moneyFmt.format(n||0); }
+function slugify(s){ return String(s).toLowerCase().trim().replace(/[^a-z0-9]+/g,'-').replace(/(^-|-$)/g,''); }
+function qs(sel,el){ return (el||document).querySelector(sel); }
+function qsa(sel,el){ return Array.from((el||document).querySelectorAll(sel)); }
+function toISODate(d){ return d.toISOString().slice(0,10); }
+function fmtDate(d){ return new Date(d+(String(d).length===10?'T00:00:00':'')).toLocaleDateString('en-US',{year:'numeric',month:'short',day:'numeric'}); }
+function fmtDateTime(d){ return new Date(d).toLocaleString('en-US',{year:'numeric',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}); }
+function toast(msg,type){
+  const host=qs('#toast-host'); const el=document.createElement('div');
+  el.className='toast'+(type?' '+type:''); el.textContent=msg;
+  host.appendChild(el); setTimeout(()=>el.remove(),4200);
+}
+function statusLabel(s){ return s.replace(/_/g,' ').replace(/\b\w/g,c=>c.toUpperCase()); }
+function placeholderThumb(){ return `<div class="row-thumb" style="display:flex;align-items:center;justify-content:center;color:var(--ink-faint);"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="5" width="18" height="14" rx="1.5"/><circle cx="8.5" cy="10" r="1.4"/><path d="M21 16l-5.2-5.2a1.5 1.5 0 0 0-2.1 0L4 20"/></svg></div>`; }
+
+/* =========================================================
+   AUTH
+   ========================================================= */
+async function checkSession(){
+  const { data } = await supabaseC.auth.getSession();
+  state.session = data.session;
+  if(state.session){ showDashboard(); } else { showLogin(); }
+}
+supabaseC.auth.onAuthStateChange((event, session)=>{
+  state.session = session;
+  if(session && qs('#dashboard-view').style.display==='none'){ showDashboard(); }
+  if(!session){ showLogin(); }
+});
+function showLogin(){ qs('#login-view').style.display='flex'; qs('#dashboard-view').style.display='none'; }
+async function showDashboard(){
+  qs('#login-view').style.display='none';
+  qs('#dashboard-view').style.display='block';
+  qs('#admin-email').textContent = state.session.user.email;
+  renderSideNav();
+  qs('#admin-content').innerHTML = `<div class="loading-row">Loading store data…</div>`;
+  await loadAll();
+  applyBrandName();
+  renderRoute();
+}
+qs('#login-form').addEventListener('submit', async e=>{
+  e.preventDefault();
+  const fd = new FormData(e.target);
+  const btn = qs('#login-btn'); btn.disabled=true; btn.textContent='Signing In…';
+  qs('#login-error').classList.remove('show');
+  const { error } = await supabaseC.auth.signInWithPassword({ email: fd.get('email'), password: fd.get('password') });
+  btn.disabled=false; btn.textContent='Sign In';
+  if(error){ qs('#login-error').textContent = error.message; qs('#login-error').classList.add('show'); }
+});
+qs('#logout-btn').addEventListener('click', ()=>supabaseC.auth.signOut());
+qs('#sidebar-toggle').addEventListener('click', ()=>qs('#sidebar').classList.toggle('open'));
+
+/* =========================================================
+   DATA LOADING
+   ========================================================= */
+async function loadAll(){
+  const [cats, items, bookings, pay, store, blocked] = await Promise.all([
+    supabaseC.from('categories').select('*').order('sort_order'),
+    supabaseC.from('rental_items').select('*, categories(id,name,slug), item_media(id,url,storage_path,media_type,sort_order)').order('created_at',{ascending:false}),
+    supabaseC.from('bookings').select('*, booking_items(*)').order('created_at',{ascending:false}),
+    supabaseC.from('payment_settings').select('*').order('sort_order'),
+    supabaseC.from('store_settings').select('*').eq('id',1).maybeSingle(),
+    supabaseC.from('blocked_dates').select('*').order('blocked_date'),
+  ]);
+  state.categories = cats.data||[]; state.items = items.data||[]; state.bookings = bookings.data||[];
+  state.paymentMethods = pay.data||[]; state.storeSettings = store.data||{store_name:'Your Party Rental Name'};
+  state.blockedDates = blocked.data||[];
+  state.loaded = true;
+}
+function applyBrandName(){
+  qs('#side-brand-name').textContent = state.storeSettings.store_name || 'Admin';
+  document.title = (state.storeSettings.store_name||'Store') + ' — Admin';
+}
+
+/* =========================================================
+   NAV / ROUTER
+   ========================================================= */
+const NAV_ITEMS = [
+  {key:'overview', label:'Overview', icon:'<path d="M3 12h4v8H3zM10 4h4v16h-4zM17 8h4v12h-4z"/>'},
+  {key:'items', label:'Rental Items', icon:'<rect x="3" y="7" width="18" height="13" rx="1"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>'},
+  {key:'categories', label:'Categories', icon:'<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/>'},
+  {key:'bookings', label:'Bookings', icon:'<path d="M6 2h9l4 4v16H6z"/><path d="M9 10h6M9 14h6"/>'},
+  {key:'calendar', label:'Calendar', icon:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>'},
+  {key:'customers', label:'Customers', icon:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/>'},
+  {key:'payment-settings', label:'Payment Settings', icon:'<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/>'},
+  {key:'store-settings', label:'Store Settings', icon:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'},
+];
+function renderSideNav(){
+  qs('#side-nav').innerHTML = NAV_ITEMS.map(n=>`
+    <a class="side-link ${state.view===n.key?'active':''}" href="#/${n.key}" data-nav="${n.key}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">${n.icon}</svg>${n.label}
+    </a>`).join('');
+}
+window.addEventListener('hashchange', renderRoute);
+function renderRoute(){
+  if(!state.loaded) return;
+  const parts = location.hash.replace(/^#\//,'').split('/').filter(Boolean);
+  const key = parts[0] || 'overview';
+  state.view = NAV_ITEMS.some(n=>n.key===key) ? key : 'overview';
+  qs('#sidebar').classList.remove('open');
+  qsa('.side-link').forEach(l=>l.classList.toggle('active', l.dataset.nav===state.view));
+  qs('#page-title').textContent = NAV_ITEMS.find(n=>n.key===state.view)?.label || 'Overview';
+  const c = qs('#admin-content');
+  if(state.view==='overview') return renderOverview(c);
+  if(state.view==='items') return renderItems(c);
+  if(state.view==='categories') return renderCategories(c);
+  if(state.view==='bookings') return renderBookings(c, parts[1]);
+  if(state.view==='calendar') return renderCalendar(c);
+  if(state.view==='customers') return renderCustomers(c);
+  if(state.view==='payment-settings') return renderPaymentSettings(c);
+  if(state.view==='store-settings') return renderStoreSettings(c);
+}
+
+/* =========================================================
+   MODAL
+   ========================================================= */
+function openModal(html, wide){
+  qs('#modal-card').innerHTML = html;
+  qs('#modal-card').style.maxWidth = wide ? '760px' : '640px';
+  qs('#modal-host').classList.add('show');
+}
+function closeModal(){ qs('#modal-host').classList.remove('show'); qs('#modal-card').innerHTML=''; }
+document.addEventListener('click', e=>{ if(e.target.dataset.action==='close-modal') closeModal(); });
+
+/* =========================================================
+   VIEW: OVERVIEW
+   ========================================================= */
+function renderOverview(c){
+  const pendingBookings = state.bookings.filter(b=>b.status==='pending_payment'||b.status==='payment_review').length;
+  const revenue = state.bookings.filter(b=>['confirmed','out_for_delivery','completed'].includes(b.status)).reduce((s,b)=>s+ +b.total,0);
+  const todayIso = toISODate(new Date());
+  const upcoming = state.bookings.filter(b=>b.status!=='cancelled' && b.event_start_date>=todayIso).sort((a,b)=>a.event_start_date.localeCompare(b.event_start_date)).slice(0,6);
+  c.innerHTML = `
+    <div class="stat-grid">
+      <div class="stat-card"><div class="lbl">Rental Items</div><div class="val">${state.items.length}</div></div>
+      <div class="stat-card"><div class="lbl">Pending Bookings</div><div class="val">${pendingBookings}</div></div>
+      <div class="stat-card"><div class="lbl">Total Bookings</div><div class="val">${state.bookings.length}</div></div>
+      <div class="stat-card"><div class="lbl">Revenue (Confirmed)</div><div class="val">${money(revenue)}</div></div>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><h2>Upcoming Events</h2><a href="#/calendar" class="btn btn-sm">Open Calendar</a></div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Booking</th><th>Customer</th><th>Event Date</th><th>Total</th><th>Status</th></tr></thead>
+        <tbody>
+          ${upcoming.length===0?`<tr class="empty-row"><td colspan="5">No upcoming events yet.</td></tr>`:upcoming.map(b=>`
+          <tr style="cursor:pointer;" onclick="location.hash='#/bookings/${b.id}'">
+            <td class="ticket">${esc(b.booking_number)}</td><td>${esc(b.customer_name)}</td>
+            <td class="ticket">${fmtDate(b.event_start_date)}${b.event_end_date!==b.event_start_date?' – '+fmtDate(b.event_end_date):''}</td>
+            <td class="ticket">${money(b.total)}</td><td><span class="badge badge-${STATUS_BADGE[b.status]}">${statusLabel(b.status)}</span></td>
+          </tr>`).join('')}
+        </tbody>
+      </table></div>
+    </div>`;
+}
+
+/* =========================================================
+   VIEW: RENTAL ITEMS
+   ========================================================= */
+function renderItems(c){
+  c.innerHTML = `
+    <div class="panel">
+      <div class="panel-head"><h2>Rental Items (${state.items.length})</h2><button class="btn btn-pink btn-sm" data-action="new-item">+ Add Item</button></div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Item</th><th>Category</th><th>Price/Day</th><th>Qty Owned</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+          ${state.items.length===0?`<tr class="empty-row"><td colspan="6">No rental items yet — add your first one.</td></tr>`:state.items.map(it=>{
+            const media = (it.item_media||[]).slice().sort((a,b)=>a.sort_order-b.sort_order)[0];
+            return `<tr>
+              <td><div class="name-cell"><div class="row-thumb">${media?`<img src="${esc(media.url)}">`:placeholderThumb()}</div><div><div style="font-weight:700;">${esc(it.name)}</div><div class="ticket" style="color:var(--ink-faint);font-size:11px;">${esc(it.sku||'—')}</div></div></div></td>
+              <td>${esc(it.categories?it.categories.name:'—')}</td>
+              <td class="ticket">${money(it.price_per_day)}</td>
+              <td class="ticket">${it.quantity_available}</td>
+              <td>${it.is_active?`<span class="badge badge-ok">Active</span>`:`<span class="badge badge-muted">Hidden</span>`}${it.is_featured?` <span class="badge badge-accent">★</span>`:''}</td>
+              <td class="td-actions">
+                <button class="btn btn-sm" data-action="edit-item" data-id="${it.id}">Edit</button>
+                <button class="btn btn-sm btn-danger" data-action="delete-item" data-id="${it.id}">Delete</button>
+              </td>
+            </tr>`;
+          }).join('')}
+        </tbody>
+      </table></div>
+    </div>`;
+}
+function itemModalBody(item){
+  const isEdit = !!(item && item.id);
+  const media = isEdit ? (item.item_media||[]).slice().sort((a,b)=>a.sort_order-b.sort_order) : [];
+  return `
+  <div class="modal-head"><h3>${isEdit?'Edit Rental Item':'New Rental Item'}</h3><button class="modal-close" data-action="close-modal">✕</button></div>
+  <form id="item-form">
+    <div class="modal-body">
+      <div class="field"><label>Name *</label><input name="name" required value="${esc(item?.name||'')}"></div>
+      <div class="field-row">
+        <div class="field"><label>SKU</label><input name="sku" value="${esc(item?.sku||'')}"></div>
+        <div class="field"><label>Category</label>
+          <select name="category_id"><option value="">— None —</option>${state.categories.map(c=>`<option value="${c.id}" ${item?.category_id===c.id?'selected':''}>${esc(c.name)}</option>`).join('')}</select>
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>Price per Day (USD) *</label><input name="price_per_day" type="number" step="0.01" min="0" required value="${item?.price_per_day??''}"></div>
+        <div class="field"><label>Security Deposit</label><input name="security_deposit" type="number" step="0.01" min="0" value="${item?.security_deposit??0}"></div>
+      </div>
+      <div class="field"><label>Quantity Owned</label><input name="quantity_available" type="number" min="1" value="${item?.quantity_available??1}"></div>
+      <div class="field-row">
+        <div class="field"><label>Dimensions</label><input name="dimensions" placeholder="15ft x 15ft x 12ft" value="${esc(item?.dimensions||'')}"></div>
+        <div class="field"><label>Capacity</label><input name="capacity" placeholder="Up to 8 kids, ages 4-12" value="${esc(item?.capacity||'')}"></div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>Power Requirement</label><input name="power_requirement" placeholder="1 outlet within 100ft" value="${esc(item?.power_requirement||'')}"></div>
+        <div class="field"><label>Setup Notes</label><input name="setup_notes" placeholder="Flat grass, no rocks" value="${esc(item?.setup_notes||'')}"></div>
+      </div>
+      <div class="field"><label>Description</label><textarea name="description">${esc(item?.description||'')}</textarea></div>
+      <div class="field-check"><input type="checkbox" name="is_active" id="if-active" ${!item||item.is_active?'checked':''}><label for="if-active">Visible on site</label></div>
+      <div class="field-check"><input type="checkbox" name="is_featured" id="if-feat" ${item?.is_featured?'checked':''}><label for="if-feat">Featured on homepage</label></div>
+
+      ${isEdit ? `
+      <hr style="border-color:var(--border);margin:20px 0;">
+      <label style="display:block;font-family:var(--font-ticket);font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-faint);margin-bottom:8px;">Photos &amp; Video</label>
+      <div class="media-grid" id="media-grid">
+        ${media.map(m=>`<div class="media-thumb">${m.media_type==='video'?`<video src="${esc(m.url)}" muted></video>`:`<img src="${esc(m.url)}">`}<div class="rm" data-action="delete-media" data-id="${m.id}" data-path="${esc(m.storage_path)}">✕</div></div>`).join('')}
+      </div>
+      <div class="file-drop" id="item-file-drop">Click to upload images or video<input type="file" id="item-file-input" multiple accept="image/*,video/*" style="display:none;"></div>` : `<p class="section-note" style="margin-top:18px;">Save the item first to add photos.</p>`}
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn" data-action="close-modal">Close</button>
+      <button type="submit" class="btn btn-pink">${isEdit?'Save Changes':'Create Item'}</button>
+    </div>
+  </form>`;
+}
+function openItemModal(item){
+  openModal(itemModalBody(item), true);
+  qs('#item-form').dataset.itemId = item?.id||'';
+  qs('#item-form').addEventListener('submit', submitItemForm);
+  wireItemMediaControls(item?.id);
+}
+function wireItemMediaControls(itemId){
+  const drop = qs('#item-file-drop');
+  if(drop){
+    drop.addEventListener('click', ()=>qs('#item-file-input').click());
+    qs('#item-file-input').addEventListener('change', e=>{ if(e.target.files.length) uploadItemMedia(itemId, Array.from(e.target.files)); });
+  }
+}
+async function submitItemForm(e){
+  e.preventDefault();
+  const form = e.target;
+  const id = form.dataset.itemId;
+  const fd = new FormData(form);
+  const name = fd.get('name');
+  const payload = {
+    name, slug: slugify(name)+'-'+Math.random().toString(36).slice(2,6),
+    sku: fd.get('sku')||null, category_id: fd.get('category_id')||null,
+    price_per_day: +fd.get('price_per_day'), security_deposit: +fd.get('security_deposit')||0,
+    quantity_available: +fd.get('quantity_available')||1,
+    dimensions: fd.get('dimensions')||null, capacity: fd.get('capacity')||null,
+    power_requirement: fd.get('power_requirement')||null, setup_notes: fd.get('setup_notes')||null,
+    description: fd.get('description')||'', is_active: fd.get('is_active')==='on', is_featured: fd.get('is_featured')==='on',
+    updated_at: new Date().toISOString(),
+  };
+  const btn = form.querySelector('button[type=submit]'); btn.disabled=true;
+  try{
+    let row;
+    const selectStr = '*, categories(id,name,slug), item_media(id,url,storage_path,media_type,sort_order)';
+    if(id){
+      delete payload.slug;
+      const { data, error } = await supabaseC.from('rental_items').update(payload).eq('id', id).select(selectStr).single();
+      if(error) throw error; row = data; toast('Item updated.','success');
+    } else {
+      const { data, error } = await supabaseC.from('rental_items').insert(payload).select(selectStr).single();
+      if(error) throw error; row = data; toast('Item created — add photos below.','success');
+    }
+    await loadAll();
+    const fresh = state.items.find(p=>p.id===row.id) || row;
+    qs('#modal-card').innerHTML = itemModalBody(fresh);
+    qs('#item-form').dataset.itemId = fresh.id;
+    qs('#item-form').addEventListener('submit', submitItemForm);
+    wireItemMediaControls(fresh.id);
+    renderItems(qs('#admin-content'));
+  }catch(err){ console.error(err); toast('Could not save item: '+err.message,'error'); }
+  finally{ btn.disabled=false; }
+}
+async function uploadItemMedia(itemId, files){
+  for(const file of files){
+    const isVideo = file.type.startsWith('video/');
+    const path = `items/${itemId}/${Date.now()}-${slugify(file.name)}`;
+    const { error: upErr } = await supabaseC.storage.from('public-media').upload(path, file);
+    if(upErr){ toast('Upload failed: '+upErr.message,'error'); continue; }
+    const { data: pub } = supabaseC.storage.from('public-media').getPublicUrl(path);
+    await supabaseC.from('item_media').insert({ rental_item_id: itemId, url: pub.publicUrl, storage_path: path, media_type: isVideo?'video':'image', sort_order:0 });
+  }
+  await loadAll();
+  const fresh = state.items.find(p=>p.id===itemId);
+  qs('#modal-card').innerHTML = itemModalBody(fresh);
+  qs('#item-form').dataset.itemId = fresh.id;
+  qs('#item-form').addEventListener('submit', submitItemForm);
+  wireItemMediaControls(fresh.id);
+  renderItems(qs('#admin-content'));
+  toast('Media uploaded.','success');
+}
+async function deleteItemMedia(mediaId, storagePath, itemId){
+  try{
+    await supabaseC.storage.from('public-media').remove([storagePath]);
+    await supabaseC.from('item_media').delete().eq('id', mediaId);
+    await loadAll();
+    const fresh = state.items.find(p=>p.id===itemId);
+    qs('#modal-card').innerHTML = itemModalBody(fresh);
+    qs('#item-form').dataset.itemId = fresh.id;
+    qs('#item-form').addEventListener('submit', submitItemForm);
+    wireItemMediaControls(fresh.id);
+    renderItems(qs('#admin-content'));
+  }catch(err){ console.error(err); toast('Could not remove media.','error'); }
+}
+async function deleteItem(id){
+  if(!confirm('Delete this rental item? This cannot be undone.')) return;
+  try{ await supabaseC.from('rental_items').delete().eq('id', id); await loadAll(); renderItems(qs('#admin-content')); toast('Item deleted.','success'); }
+  catch(err){ console.error(err); toast('Could not delete item.','error'); }
+}
+
+/* =========================================================
+   VIEW: CATEGORIES
+   ========================================================= */
+function renderCategories(c){
+  c.innerHTML = `
+    <div class="panel">
+      <div class="panel-head"><h2>Categories (${state.categories.length})</h2><button class="btn btn-pink btn-sm" data-action="new-category">+ Add Category</button></div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Image</th><th>Name</th><th>Slug</th><th>Items</th><th>Order</th><th></th></tr></thead>
+        <tbody>
+          ${state.categories.map(cat=>{
+            const count = state.items.filter(it=>it.category_id===cat.id).length;
+            return `<tr>
+              <td><div class="row-thumb">${cat.image_url?`<img src="${esc(cat.image_url)}">`:placeholderThumb()}</div></td>
+              <td style="font-weight:700;">${esc(cat.name)}</td>
+              <td class="ticket" style="color:var(--ink-faint);">${esc(cat.slug)}</td>
+              <td>${count}</td><td class="ticket">${cat.sort_order}</td>
+              <td class="td-actions"><button class="btn btn-sm" data-action="edit-category" data-id="${cat.id}">Edit</button><button class="btn btn-sm btn-danger" data-action="delete-category" data-id="${cat.id}">Delete</button></td>
+            </tr>`;
+          }).join('')}
+        </tbody>
+      </table></div>
+    </div>`;
+}
+function categoryModalBody(cat){
+  return `
+  <div class="modal-head"><h3>${cat?'Edit Category':'New Category'}</h3><button class="modal-close" data-action="close-modal">✕</button></div>
+  <form id="category-form">
+    <div class="modal-body">
+      <div class="field"><label>Name *</label><input name="name" required value="${esc(cat?.name||'')}"></div>
+      <div class="field"><label>Slug *</label><input name="slug" required value="${esc(cat?.slug||'')}"></div>
+      <div class="field"><label>Description</label><textarea name="description">${esc(cat?.description||'')}</textarea></div>
+      <div class="field"><label>Sort Order</label><input name="sort_order" type="number" value="${cat?.sort_order??0}"></div>
+      <div class="field"><label>Image</label>
+        ${cat?.image_url?`<div class="media-grid" style="grid-template-columns:90px;"><div class="media-thumb"><img src="${esc(cat.image_url)}"></div></div>`:''}
+        <div class="file-drop" id="cat-file-drop">Click to upload a category image<input type="file" id="cat-file-input" accept="image/*" style="display:none;"></div>
+      </div>
+    </div>
+    <div class="modal-foot"><button type="button" class="btn" data-action="close-modal">Close</button><button type="submit" class="btn btn-pink">${cat?'Save Changes':'Create Category'}</button></div>
+  </form>`;
+}
+function openCategoryModal(cat){
+  openModal(categoryModalBody(cat));
+  qs('#category-form').dataset.catId = cat?.id||'';
+  let pendingFile = null;
+  qs('#cat-file-drop').addEventListener('click', ()=>qs('#cat-file-input').click());
+  qs('#cat-file-input').addEventListener('change', e=>{ pendingFile = e.target.files[0]||null; if(pendingFile) qs('#cat-file-drop').textContent = pendingFile.name; });
+  qs('#category-form').addEventListener('submit', async e=>{
+    e.preventDefault();
+    const id = e.target.dataset.catId;
+    const fd = new FormData(e.target);
+    const payload = { name: fd.get('name'), slug: fd.get('slug'), description: fd.get('description')||null, sort_order: +fd.get('sort_order')||0 };
+    const btn = e.target.querySelector('button[type=submit]'); btn.disabled=true;
+    try{
+      if(pendingFile){
+        const path = `categories/${Date.now()}-${slugify(pendingFile.name)}`;
+        const { error: upErr } = await supabaseC.storage.from('public-media').upload(path, pendingFile);
+        if(!upErr){ const { data: pub } = supabaseC.storage.from('public-media').getPublicUrl(path); payload.image_url = pub.publicUrl; }
+      }
+      if(id){ const { error } = await supabaseC.from('categories').update(payload).eq('id', id); if(error) throw error; toast('Category updated.','success'); }
+      else { const { error } = await supabaseC.from('categories').insert(payload); if(error) throw error; toast('Category created.','success'); }
+      await loadAll(); closeModal(); renderCategories(qs('#admin-content'));
+    }catch(err){ console.error(err); toast('Could not save category: '+err.message,'error'); btn.disabled=false; }
+  });
+}
+async function deleteCategory(id){
+  if(!confirm('Delete this category? Items in it will become uncategorized.')) return;
+  try{ await supabaseC.from('categories').delete().eq('id', id); await loadAll(); renderCategories(qs('#admin-content')); toast('Category deleted.','success'); }
+  catch(err){ console.error(err); toast('Could not delete category.','error'); }
+}
+
+/* =========================================================
+   VIEW: BOOKINGS
+   ========================================================= */
+function renderBookings(c, bookingId){
+  if(bookingId) return renderBookingDetail(c, bookingId);
+  c.innerHTML = `
+    <div class="panel">
+      <div class="panel-head">
+        <h2>Bookings (${state.bookings.length})</h2>
+        <select id="booking-status-filter" style="background:var(--surface-2);border:2px solid var(--border-dark);color:var(--ink);padding:8px 10px;border-radius:10px;font-weight:700;">
+          <option value="">All Statuses</option>
+          ${STATUS_OPTS.map(s=>`<option value="${s}">${statusLabel(s)}</option>`).join('')}
+        </select>
+      </div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Booking</th><th>Customer</th><th>Event Date</th><th>Total</th><th>Method</th><th>Status</th></tr></thead>
+        <tbody id="bookings-tbody"></tbody>
+      </table></div>
+    </div>`;
+  function draw(filter){
+    const list = filter ? state.bookings.filter(b=>b.status===filter) : state.bookings;
+    qs('#bookings-tbody').innerHTML = list.length===0?`<tr class="empty-row"><td colspan="6">No bookings match.</td></tr>`:list.map(b=>`
+      <tr style="cursor:pointer;" onclick="location.hash='#/bookings/${b.id}'">
+        <td class="ticket">${esc(b.booking_number)}</td><td>${esc(b.customer_name)}</td>
+        <td class="ticket">${fmtDate(b.event_start_date)}${b.event_end_date!==b.event_start_date?' – '+fmtDate(b.event_end_date):''}</td>
+        <td class="ticket">${money(b.total)}</td><td>${esc(b.payment_method)}</td>
+        <td><span class="badge badge-${STATUS_BADGE[b.status]}">${statusLabel(b.status)}</span></td>
+      </tr>`).join('');
+  }
+  draw('');
+  qs('#booking-status-filter').addEventListener('change', e=>draw(e.target.value));
+}
+function renderBookingDetail(c, bookingId){
+  const b = state.bookings.find(x=>x.id===bookingId);
+  if(!b){ c.innerHTML = `<div class="empty-hint">Booking not found. <a href="#/bookings" style="color:var(--teal-dark);">Back to bookings</a></div>`; return; }
+  const method = state.paymentMethods.find(m=>m.method===b.payment_method);
+  c.innerHTML = `
+    <a href="#/bookings" style="color:var(--ink-faint);font-size:12.5px;font-weight:700;">← All Bookings</a>
+    <div style="display:grid;grid-template-columns:1.5fr 1fr;gap:20px;margin-top:14px;align-items:start;">
+      <div class="panel" style="padding:22px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;flex-wrap:wrap;gap:10px;">
+          <div><div class="ticket" style="color:var(--pink-dark);font-size:20px;">${esc(b.booking_number)}</div><div style="color:var(--ink-faint);font-size:12px;font-weight:600;">Submitted ${fmtDateTime(b.created_at)}</div></div>
+          <span class="badge badge-${STATUS_BADGE[b.status]}" style="font-size:12px;padding:6px 12px;">${statusLabel(b.status)}</span>
+        </div>
+        <div class="badge badge-accent" style="margin-bottom:16px;font-size:12px;padding:8px 14px;">📅 Event: ${fmtDate(b.event_start_date)}${b.event_end_date!==b.event_start_date?' – '+fmtDate(b.event_end_date):''}</div>
+        <table style="margin-bottom:10px;">
+          <thead><tr><th>Item</th><th>Qty</th><th>Days</th><th>Total</th></tr></thead>
+          <tbody>${(b.booking_items||[]).map(i=>`<tr><td>${esc(i.item_name)}<div class="ticket" style="color:var(--ink-faint);font-size:11px;">${esc(i.sku||'')}</div></td><td>${i.quantity}</td><td>${i.days}</td><td class="ticket">${money(i.line_total)}</td></tr>`).join('')}</tbody>
+        </table>
+        <div style="text-align:right;padding:12px 20px;">
+          <div style="color:var(--ink-dim);font-weight:600;">Subtotal: <span class="ticket">${money(b.subtotal)}</span></div>
+          ${b.deposit_total>0?`<div style="color:var(--ink-dim);font-weight:600;">Security Deposit: <span class="ticket">${money(b.deposit_total)}</span></div>`:''}
+          ${b.discount_amount>0?`<div style="color:var(--success);font-weight:600;">Discount: <span class="ticket">−${money(b.discount_amount)}</span></div>`:''}
+          <div style="font-weight:800;font-size:17px;margin-top:6px;">Total: <span class="ticket">${money(b.total)}</span></div>
+        </div>
+        ${b.event_notes?`<div class="section-note" style="background:var(--surface-2);padding:10px 14px;border-radius:10px;"><strong>Event Notes:</strong> ${esc(b.event_notes)}</div>`:''}
+      </div>
+      <div>
+        <div class="panel" style="padding:20px;margin-bottom:16px;">
+          <h3 style="font-size:14px;margin-bottom:12px;">Customer &amp; Delivery</h3>
+          <div style="font-size:13.5px;line-height:1.8;font-weight:600;">
+            <div>${esc(b.customer_name)}</div><div>${esc(b.customer_email)}</div><div>${esc(b.customer_phone||'—')}</div>
+            <div style="margin-top:8px;color:var(--ink-dim);">${esc(b.delivery_address)}<br>${esc(b.delivery_city||'')} ${esc(b.delivery_region||'')} ${esc(b.delivery_postal_code||'')}<br>${esc(b.delivery_country||'')}</div>
+          </div>
+        </div>
+        <div class="panel" style="padding:20px;margin-bottom:16px;">
+          <h3 style="font-size:14px;margin-bottom:12px;">Payment</h3>
+          <div style="font-size:13.5px;font-weight:600;"><div>Method: <strong>${esc(method?method.display_name:b.payment_method)}</strong></div>
+          ${b.payment_reference?`<div>Reference: <span class="ticket">${esc(b.payment_reference)}</span></div>`:''}
+          <div id="proof-holder" style="margin-top:10px;"></div>
+          </div>
+        </div>
+        <div class="panel" style="padding:20px;">
+          <h3 style="font-size:14px;margin-bottom:12px;">Update Status</h3>
+          <div class="field"><select id="status-select">${STATUS_OPTS.map(s=>`<option value="${s}" ${b.status===s?'selected':''}>${statusLabel(s)}</option>`).join('')}</select></div>
+          <div class="field"><label>Admin Notes</label><textarea id="admin-notes">${esc(b.admin_notes||'')}</textarea></div>
+          <button class="btn btn-pink btn-block" id="save-status-btn">Save</button>
+        </div>
+      </div>
+    </div>`;
+  if(b.payment_proof_url) loadProofImage(b.payment_proof_url);
+  qs('#save-status-btn').addEventListener('click', async ()=>{
+    const btn = qs('#save-status-btn'); btn.disabled=true; btn.textContent='Saving…';
+    try{
+      const { error } = await supabaseC.from('bookings').update({ status: qs('#status-select').value, admin_notes: qs('#admin-notes').value, updated_at: new Date().toISOString() }).eq('id', b.id);
+      if(error) throw error;
+      await loadAll(); toast('Booking updated.','success'); renderBookingDetail(qs('#admin-content'), bookingId);
+    }catch(err){ console.error(err); toast('Could not update booking.','error'); btn.disabled=false; btn.textContent='Save'; }
+  });
+}
+async function loadProofImage(path){
+  try{
+    const { data, error } = await supabaseC.storage.from('payment-proofs').createSignedUrl(path, 3600);
+    if(error) throw error;
+    const holder = qs('#proof-holder');
+    if(holder) holder.innerHTML = `<a href="${data.signedUrl}" target="_blank"><img src="${data.signedUrl}" style="max-width:100%;border-radius:10px;border:2px solid var(--border-dark);"></a>`;
+  }catch(err){ console.error(err); }
+}
+
+/* =========================================================
+   VIEW: CALENDAR
+   ========================================================= */
+function bookingsOnDay(iso){ return state.bookings.filter(b=>b.status!=='cancelled' && b.event_start_date<=iso && b.event_end_date>=iso); }
+function isBlockedDay(iso){ return state.blockedDates.some(bd=>bd.blocked_date===iso); }
+function renderCalendar(c){
+  const base = new Date();
+  const viewMonth = new Date(base.getFullYear(), base.getMonth()+state.calOffset, 1);
+  const y = viewMonth.getFullYear(), m = viewMonth.getMonth();
+  const monthLabel = viewMonth.toLocaleDateString('en-US',{month:'long',year:'numeric'});
+  const firstDow = new Date(y,m,1).getDay();
+  const daysInMonth = new Date(y,m+1,0).getDate();
+  const todayIso = toISODate(new Date());
+
+  let cells = '';
+  for(let i=0;i<firstDow;i++) cells += `<div class="cal-cell empty"></div>`;
+  for(let d=1; d<=daysInMonth; d++){
+    const iso = `${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const dayBookings = bookingsOnDay(iso);
+    const blocked = isBlockedDay(iso);
+    cells += `<div class="cal-cell ${blocked?'blocked':''} ${iso===todayIso?'today':''}" data-action="cal-day-click" data-date="${iso}">
+      <div class="cal-daynum">${d}</div>
+      ${dayBookings.slice(0,2).map(b=>`<div class="cal-pill">${esc(b.customer_name.split(' ')[0])}</div>`).join('')}
+      ${dayBookings.length>2?`<div class="cal-more">+${dayBookings.length-2} more</div>`:''}
+      ${blocked?`<div class="cal-pill" style="background:var(--danger-bg);color:var(--danger);">Closed</div>`:''}
+    </div>`;
+  }
+  c.innerHTML = `
+    <div style="display:grid;grid-template-columns:1fr 300px;gap:20px;align-items:start;">
+      <div class="panel" style="padding:20px;">
+        <div class="cal-head">
+          <button class="btn btn-sm" data-action="cal-prev">← Prev</button>
+          <h2 style="font-size:19px;">${monthLabel}</h2>
+          <button class="btn btn-sm" data-action="cal-next">Next →</button>
+        </div>
+        <div class="cal-grid">
+          ${['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(d=>`<div class="cal-dow">${d}</div>`).join('')}
+          ${cells}
+        </div>
+      </div>
+      <div class="panel" style="padding:20px;">
+        <h3 style="font-size:15px;margin-bottom:12px;">Blocked Dates</h3>
+        <p class="section-note">Dates you're closed — customers can't select these.</p>
+        <div id="blocked-list">${renderBlockedList()}</div>
+        <div class="field" style="margin-top:14px;"><label>Add Blocked Date</label><input type="date" id="new-blocked-date"></div>
+        <div class="field"><label>Reason (optional)</label><input id="new-blocked-reason" placeholder="e.g. Christmas Day"></div>
+        <button class="btn btn-pink btn-block btn-sm" id="add-blocked-btn">Block This Date</button>
+      </div>
+    </div>`;
+  qs('#add-blocked-btn').addEventListener('click', addBlockedDate);
+}
+function renderBlockedList(){
+  if(state.blockedDates.length===0) return `<p class="section-note">None yet.</p>`;
+  return state.blockedDates.map(bd=>`<div class="blocked-row"><span>${fmtDate(bd.blocked_date)}${bd.reason?' — '+esc(bd.reason):''}</span><span data-action="remove-blocked" data-id="${bd.id}" style="color:var(--danger);cursor:pointer;font-weight:700;">✕</span></div>`).join('');
+}
+async function addBlockedDate(){
+  const date = qs('#new-blocked-date').value;
+  const reason = qs('#new-blocked-reason').value;
+  if(!date){ toast('Pick a date first.','error'); return; }
+  try{
+    const { error } = await supabaseC.from('blocked_dates').insert({ blocked_date: date, reason: reason||null });
+    if(error) throw error;
+    await loadAll(); renderCalendar(qs('#admin-content')); toast('Date blocked.','success');
+  }catch(err){ console.error(err); toast('Could not block date: '+err.message,'error'); }
+}
+async function removeBlockedDate(id){
+  try{ await supabaseC.from('blocked_dates').delete().eq('id', id); await loadAll(); renderCalendar(qs('#admin-content')); toast('Date unblocked.','success'); }
+  catch(err){ console.error(err); toast('Could not remove.','error'); }
+}
+function openDayModal(iso){
+  const dayBookings = bookingsOnDay(iso);
+  openModal(`
+    <div class="modal-head"><h3>${fmtDate(iso)}</h3><button class="modal-close" data-action="close-modal">✕</button></div>
+    <div class="modal-body">
+      ${dayBookings.length===0?`<p class="section-note">No bookings on this day.</p>`:dayBookings.map(b=>`
+        <div style="padding:12px 0;border-bottom:1px solid var(--border);cursor:pointer;" onclick="closeModal();location.hash='#/bookings/${b.id}'">
+          <div style="font-weight:700;">${esc(b.customer_name)} <span class="badge badge-${STATUS_BADGE[b.status]}">${statusLabel(b.status)}</span></div>
+          <div class="ticket" style="font-size:12px;color:var(--ink-faint);">${esc(b.booking_number)} · ${money(b.total)}</div>
+        </div>`).join('')}
+    </div>
+    <div class="modal-foot"><button type="button" class="btn" data-action="close-modal">Close</button></div>
+  `);
+}
+
+/* =========================================================
+   VIEW: CUSTOMERS (derived from bookings)
+   ========================================================= */
+function deriveCustomers(){
+  const map = new Map();
+  state.bookings.forEach(b=>{
+    const key = b.customer_email;
+    if(!map.has(key)) map.set(key, { name:b.customer_name, email:key, phone:b.customer_phone, bookings:0, total:0, last:b.created_at });
+    const cust = map.get(key);
+    cust.bookings += 1;
+    if(b.status!=='cancelled') cust.total += +b.total;
+    if(new Date(b.created_at) > new Date(cust.last)) cust.last = b.created_at;
+  });
+  return Array.from(map.values()).sort((a,b)=>b.total-a.total);
+}
+function renderCustomers(c){
+  const customers = deriveCustomers();
+  c.innerHTML = `
+    <div class="panel">
+      <div class="panel-head"><h2>Customers (${customers.length})</h2></div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Bookings</th><th>Total Spent</th><th>Last Booking</th></tr></thead>
+        <tbody>
+          ${customers.length===0?`<tr class="empty-row"><td colspan="6">No customers yet — they'll appear after the first booking.</td></tr>`:customers.map(cu=>`
+          <tr><td style="font-weight:700;">${esc(cu.name)}</td><td>${esc(cu.email)}</td><td>${esc(cu.phone||'—')}</td><td>${cu.bookings}</td><td class="ticket">${money(cu.total)}</td><td class="ticket" style="color:var(--ink-faint);">${fmtDate(cu.last.slice(0,10))}</td></tr>`).join('')}
+        </tbody>
+      </table></div>
+    </div>`;
+}
+
+/* =========================================================
+   VIEW: PAYMENT SETTINGS
+   ========================================================= */
+function renderPaymentSettings(c){
+  c.innerHTML = `
+    <p class="section-note">These power the payment screen at checkout. Turn a method off to hide it from customers.</p>
+    <div style="display:grid;gap:14px;">${state.paymentMethods.map(m=>paymentMethodCard(m)).join('')}</div>`;
+  qsa('.pm-save').forEach(btn=>btn.addEventListener('click', ()=>savePaymentMethod(btn.dataset.method)));
+  qsa('.pm-toggle').forEach(t=>t.addEventListener('change', e=>quickTogglePayment(e.target.dataset.method, e.target.checked)));
+}
+function paymentMethodCard(m){
+  const fields = PAYMENT_FIELD_MAP[m.method]||[];
+  const details = m.account_details||{};
+  return `
+  <div class="panel" style="padding:20px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+      <h3 style="font-size:16px;">${esc(m.display_name)}</h3>
+      <label class="toggle"><input type="checkbox" class="pm-toggle" data-method="${m.method}" ${m.is_active?'checked':''}><span class="track"></span></label>
+    </div>
+    <div class="field-row">
+      <div class="field"><label>Display Name</label><input data-f="display_name" value="${esc(m.display_name)}"></div>
+      <div class="field"><label>Discount % (0 = none)</label><input data-f="discount_percent" type="number" step="0.1" min="0" value="${m.discount_percent}"></div>
+    </div>
+    <div class="field"><label>Instructions shown to customer</label><textarea data-f="instructions">${esc(m.instructions||'')}</textarea></div>
+    <div class="field-row">${fields.map(([key,label])=>`<div class="field"><label>${esc(label)}</label><input data-detail="${key}" value="${esc(details[key]||'')}"></div>`).join('')}</div>
+    <div class="field">
+      <label>QR Code (optional)</label>
+      ${m.qr_code_url?`<div class="media-grid" style="grid-template-columns:80px;margin-bottom:8px;"><div class="media-thumb"><img src="${esc(m.qr_code_url)}"></div></div>`:''}
+      <div class="file-drop" data-qr-drop="${m.method}">Click to upload QR image<input type="file" accept="image/*" style="display:none;" data-qr-input="${m.method}"></div>
+    </div>
+    <button class="btn btn-pink pm-save" data-method="${m.method}" style="margin-top:8px;">Save ${esc(m.display_name)}</button>
+  </div>`;
+}
+document.addEventListener('click', e=>{ const drop = e.target.closest('[data-qr-drop]'); if(drop) qs(`[data-qr-input="${drop.dataset.qrDrop}"]`).click(); });
+document.addEventListener('change', e=>{ if(e.target.matches('[data-qr-input]')){ const method=e.target.dataset.qrInput; const file=e.target.files[0]; if(file) uploadPaymentQr(method,file); } });
+async function uploadPaymentQr(method, file){
+  try{
+    const path = `payment-qr/${method}-${Date.now()}-${slugify(file.name)}`;
+    const { error: upErr } = await supabaseC.storage.from('public-media').upload(path, file);
+    if(upErr) throw upErr;
+    const { data: pub } = supabaseC.storage.from('public-media').getPublicUrl(path);
+    const { error } = await supabaseC.from('payment_settings').update({ qr_code_url: pub.publicUrl }).eq('method', method);
+    if(error) throw error;
+    await loadAll(); renderPaymentSettings(qs('#admin-content')); toast('QR code uploaded.','success');
+  }catch(err){ console.error(err); toast('Could not upload QR code.','error'); }
+}
+async function quickTogglePayment(method, checked){
+  try{ await supabaseC.from('payment_settings').update({ is_active: checked }).eq('method', method); await loadAll(); }
+  catch(err){ console.error(err); toast('Could not update.','error'); }
+}
+async function savePaymentMethod(method){
+  const card = [...qsa('.panel')].find(p=>p.querySelector(`[data-method="${method}"]`));
+  const payload = { display_name: card.querySelector('[data-f="display_name"]').value, discount_percent: +card.querySelector('[data-f="discount_percent"]').value||0, instructions: card.querySelector('[data-f="instructions"]').value };
+  const details = {};
+  card.querySelectorAll('[data-detail]').forEach(inp=>{ details[inp.dataset.detail] = inp.value; });
+  payload.account_details = details;
+  try{
+    const { error } = await supabaseC.from('payment_settings').update(payload).eq('method', method);
+    if(error) throw error;
+    await loadAll(); toast(payload.display_name+' saved.','success'); renderPaymentSettings(qs('#admin-content'));
+  }catch(err){ console.error(err); toast('Could not save: '+err.message,'error'); }
+}
+
+/* =========================================================
+   VIEW: STORE SETTINGS
+   ========================================================= */
+function renderStoreSettings(c){
+  const s = state.storeSettings;
+  c.innerHTML = `
+    <div class="panel" style="padding:22px;max-width:600px;">
+      <div class="field"><label>Store Name</label><input id="ss-name" value="${esc(s.store_name||'')}"></div>
+      <div class="field"><label>Tagline</label><input id="ss-tagline" value="${esc(s.tagline||'')}"></div>
+      <div class="field-row">
+        <div class="field"><label>Contact Email</label><input id="ss-email" value="${esc(s.contact_email||'')}"></div>
+        <div class="field"><label>Contact Phone</label><input id="ss-phone" value="${esc(s.contact_phone||'')}"></div>
+      </div>
+      <div class="field"><label>WhatsApp Number (digits only, with country code)</label><input id="ss-whatsapp" value="${esc(s.contact_whatsapp||'')}" placeholder="e.g. 237690239880"></div>
+      <div class="field"><label>Address</label><textarea id="ss-address">${esc(s.address||'')}</textarea></div>
+      <div class="field">
+        <label>Logo</label>
+        ${s.logo_url?`<div class="media-grid" style="grid-template-columns:90px;margin-bottom:8px;"><div class="media-thumb"><img src="${esc(s.logo_url)}"></div></div>`:''}
+        <div class="file-drop" id="logo-drop">Click to upload a logo<input type="file" id="logo-input" accept="image/*" style="display:none;"></div>
+      </div>
+      <button class="btn btn-pink" id="save-settings-btn" style="margin-top:8px;">Save Store Settings</button>
+    </div>`;
+  let pendingLogo = null;
+  qs('#logo-drop').addEventListener('click', ()=>qs('#logo-input').click());
+  qs('#logo-input').addEventListener('change', e=>{ pendingLogo = e.target.files[0]||null; if(pendingLogo) qs('#logo-drop').textContent = pendingLogo.name; });
+  qs('#save-settings-btn').addEventListener('click', async ()=>{
+    const btn = qs('#save-settings-btn'); btn.disabled=true; btn.textContent='Saving…';
+    try{
+      const payload = { store_name: qs('#ss-name').value, tagline: qs('#ss-tagline').value, contact_email: qs('#ss-email').value, contact_phone: qs('#ss-phone').value, contact_whatsapp: qs('#ss-whatsapp').value, address: qs('#ss-address').value };
+      if(pendingLogo){
+        const path = `branding/logo-${Date.now()}-${slugify(pendingLogo.name)}`;
+        const { error: upErr } = await supabaseC.storage.from('public-media').upload(path, pendingLogo);
+        if(!upErr){ const { data: pub } = supabaseC.storage.from('public-media').getPublicUrl(path); payload.logo_url = pub.publicUrl; }
+      }
+      const { error } = await supabaseC.from('store_settings').update(payload).eq('id',1);
+      if(error) throw error;
+      await loadAll(); applyBrandName(); toast('Store settings saved.','success');
+      btn.disabled=false; btn.textContent='Save Store Settings';
+    }catch(err){ console.error(err); toast('Could not save: '+err.message,'error'); btn.disabled=false; btn.textContent='Save Store Settings'; }
+  });
+}
+
+/* =========================================================
+   GLOBAL CLICK DELEGATION
+   ========================================================= */
+document.addEventListener('click', e=>{
+  const t = e.target.closest('[data-action]');
+  if(!t) return;
+  const a = t.dataset.action;
+  if(a==='new-item') openItemModal(null);
+  if(a==='edit-item') openItemModal(state.items.find(p=>p.id===t.dataset.id));
+  if(a==='delete-item') deleteItem(t.dataset.id);
+  if(a==='new-category') openCategoryModal(null);
+  if(a==='edit-category') openCategoryModal(state.categories.find(x=>x.id===t.dataset.id));
+  if(a==='delete-category') deleteCategory(t.dataset.id);
+  if(a==='delete-media') deleteItemMedia(t.dataset.id, t.dataset.path, qs('#item-form').dataset.itemId);
+  if(a==='cal-prev'){ state.calOffset--; renderCalendar(qs('#admin-content')); }
+  if(a==='cal-next'){ state.calOffset++; renderCalendar(qs('#admin-content')); }
+  if(a==='cal-day-click') openDayModal(t.dataset.date);
+  if(a==='remove-blocked') removeBlockedDate(t.dataset.id);
+});
+
+/* =========================================================
+   INIT
+   ========================================================= */
+checkSession();
+</script>
+</body>
+</html>

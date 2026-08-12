@@ -1,0 +1,1193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Party Rentals</title>
+<meta name="description" content="Bounce houses, water slides, obstacle courses, mechanical bulls and more — book your next event in minutes.">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='46' fill='%23FF3E7F'/%3E%3Ccircle cx='50' cy='50' r='20' fill='%23FFF8EE'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Nunito:wght@400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+/* =========================================================
+   DESIGN TOKENS
+   ========================================================= */
+:root{
+  --cream:#FFF8EE; --surface:#FFFFFF; --surface-2:#FFF3E1;
+  --border:#F0E2C8; --border-dark:#E6D3AD;
+  --ink:#1E2340; --ink-dim:#5B5F78; --ink-faint:#9497AC;
+  --pink:#FF3E7F; --pink-dark:#E11F5C; --pink-bg:rgba(255,62,127,.10);
+  --teal:#0FB8A6; --teal-dark:#0A9585; --teal-bg:rgba(15,184,166,.12);
+  --yellow:#FFC845; --yellow-dark:#E0A824; --yellow-bg:rgba(255,200,69,.18);
+  --success:#2FAE66; --success-bg:rgba(47,174,102,.12);
+  --danger:#E0483C; --danger-bg:rgba(224,72,60,.10);
+  --radius:14px; --radius-lg:22px;
+  --font-display:'Baloo 2',sans-serif;
+  --font-body:'Nunito',sans-serif;
+  --font-ticket:'Space Mono',monospace;
+  --header-h:74px;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+html{scroll-behavior:smooth;}
+body{background:var(--cream);color:var(--ink);font-family:var(--font-body);font-size:15.5px;line-height:1.55;-webkit-font-smoothing:antialiased;min-height:100vh;display:flex;flex-direction:column;}
+img{max-width:100%;display:block;}
+a{color:inherit;text-decoration:none;}
+button,input,select,textarea{font-family:inherit;font-size:inherit;color:inherit;}
+button{cursor:pointer;}
+ul{list-style:none;}
+:focus-visible{outline:3px solid var(--teal);outline-offset:2px;}
+@media (prefers-reduced-motion: reduce){*{animation-duration:.001ms !important;transition-duration:.001ms !important;}}
+
+.wrap{max-width:1220px;margin:0 auto;padding:0 24px;}
+.eyebrow{font-family:var(--font-ticket);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--pink-dark);}
+h1,h2,h3{font-family:var(--font-display);font-weight:700;letter-spacing:-.01em;line-height:1.05;}
+.h-display{font-size:clamp(36px,5.6vw,58px);}
+.h-section{font-size:clamp(26px,3.2vw,32px);}
+.ticket{font-family:var(--font-ticket);}
+
+/* ---------- BUNTING (signature motif) ---------- */
+.bunting{display:flex;justify-content:center;gap:7px;padding:4px 0;}
+.bunting span{width:0;height:0;border-left:9px solid transparent;border-right:9px solid transparent;border-top:15px solid var(--pink);border-radius:0 0 2px 2px;}
+.bunting span:nth-child(3n+2){border-top-color:var(--teal);}
+.bunting span:nth-child(3n){border-top-color:var(--yellow-dark);}
+
+/* ---------- BUTTONS ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:2px solid var(--ink);background:var(--surface);color:var(--ink);padding:12px 22px;border-radius:999px;font-weight:700;font-size:14.5px;font-family:var(--font-body);transition:.12s transform;box-shadow:0 4px 0 var(--ink);}
+.btn:hover{transform:translateY(-1px);}
+.btn:active{transform:translateY(4px);box-shadow:none;}
+.btn-pink{background:var(--pink);border-color:var(--pink-dark);color:#fff;box-shadow:0 4px 0 var(--pink-dark);}
+.btn-teal{background:var(--teal);border-color:var(--teal-dark);color:#fff;box-shadow:0 4px 0 var(--teal-dark);}
+.btn-ghost{background:transparent;box-shadow:none;border-color:var(--border-dark);}
+.btn-block{width:100%;}
+.btn-sm{padding:8px 16px;font-size:13px;box-shadow:0 3px 0 var(--ink);}
+.btn:disabled{opacity:.4;cursor:not-allowed;transform:none;box-shadow:none;}
+.badge{display:inline-flex;align-items:center;gap:5px;font-family:var(--font-ticket);font-size:11px;letter-spacing:.03em;text-transform:uppercase;padding:5px 11px;border-radius:20px;font-weight:700;}
+.badge-ok{background:var(--success-bg);color:var(--success);}
+.badge-warn{background:var(--yellow-bg);color:var(--yellow-dark);}
+.badge-danger{background:var(--danger-bg);color:var(--danger);}
+.badge-accent{background:var(--teal-bg);color:var(--teal-dark);}
+
+/* ---------- HEADER ---------- */
+#site-header{position:sticky;top:0;z-index:40;background:rgba(255,248,238,.94);backdrop-filter:blur(10px);border-bottom:3px solid var(--ink);}
+.header-row{height:var(--header-h);display:flex;align-items:center;gap:18px;}
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--font-display);font-weight:800;font-size:22px;white-space:nowrap;}
+.brand-mark{width:34px;height:34px;border-radius:50%;background:var(--pink);display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.brand-mark::after{content:'';width:13px;height:13px;border-radius:50%;background:var(--cream);}
+.main-nav{display:flex;align-items:center;gap:2px;flex:1;}
+.main-nav a,.nav-shop{position:relative;padding:9px 13px;font-size:14px;font-weight:700;color:var(--ink-dim);border-radius:999px;}
+.main-nav a:hover,.nav-shop:hover{color:var(--ink);background:var(--surface-2);}
+.shop-drop{display:none;position:absolute;top:100%;left:0;background:var(--surface);border:2px solid var(--ink);border-radius:var(--radius);padding:8px;min-width:210px;box-shadow:0 8px 0 rgba(30,35,64,.12);margin-top:8px;}
+.nav-shop-wrap{position:relative;}
+.nav-shop-wrap:hover .shop-drop{display:block;}
+.shop-drop a{display:block;padding:9px 12px;font-size:13.5px;font-weight:600;color:var(--ink-dim);border-radius:8px;}
+.shop-drop a:hover{background:var(--surface-2);color:var(--ink);}
+.header-actions{display:flex;align-items:center;gap:10px;}
+.icon-btn{position:relative;width:40px;height:40px;display:flex;align-items:center;justify-content:center;border-radius:50%;border:2px solid transparent;background:transparent;color:var(--ink);}
+.icon-btn:hover{border-color:var(--ink);background:var(--surface-2);}
+.cart-count{position:absolute;top:-3px;right:-3px;background:var(--pink);color:#fff;font-family:var(--font-ticket);font-size:10px;font-weight:700;min-width:17px;height:17px;border-radius:20px;display:flex;align-items:center;justify-content:center;padding:0 3px;border:2px solid var(--cream);}
+.hamburger{display:none;width:40px;height:40px;align-items:center;justify-content:center;border-radius:50%;border:2px solid var(--ink);background:var(--surface);}
+
+/* ---------- DATE BAR ---------- */
+.date-bar-wrap{position:relative;}
+.date-pill{display:flex;align-items:center;gap:8px;background:var(--ink);color:#fff;padding:9px 16px;border-radius:999px;font-weight:700;font-size:13.5px;white-space:nowrap;}
+.date-pill svg{width:15px;height:15px;flex-shrink:0;}
+.date-panel{display:none;position:absolute;top:calc(100% + 10px);right:0;background:var(--surface);border:2px solid var(--ink);border-radius:var(--radius-lg);padding:20px;width:300px;box-shadow:0 8px 0 rgba(30,35,64,.12);z-index:50;}
+.date-panel.open{display:block;}
+.date-panel .field{margin-bottom:12px;}
+.date-panel label{display:block;font-family:var(--font-ticket);font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-faint);margin-bottom:6px;}
+.date-panel input[type=date]{width:100%;background:var(--surface-2);border:2px solid var(--border-dark);color:var(--ink);padding:9px 10px;border-radius:10px;}
+.date-panel .multi-check{display:flex;align-items:center;gap:7px;margin-bottom:12px;font-size:13px;font-weight:600;}
+.date-panel .multi-check input{width:16px;height:16px;accent-color:var(--pink);}
+.date-warn{background:var(--danger-bg);color:var(--danger);font-size:12px;padding:8px 10px;border-radius:8px;margin-bottom:10px;display:none;}
+.date-warn.show{display:block;}
+
+/* ---------- HERO ---------- */
+.hero{padding:52px 0 46px;position:relative;overflow:hidden;}
+.hero-bg{position:absolute;inset:0;z-index:0;}
+.hero-bg svg{width:100%;height:100%;}
+.hero-grid{position:relative;z-index:1;display:grid;grid-template-columns:1.05fr .95fr;gap:44px;align-items:center;}
+.hero p.lead{color:var(--ink-dim);font-size:17px;max-width:46ch;margin-top:14px;font-weight:600;}
+.avail-finder{background:var(--surface);border:3px solid var(--ink);border-radius:var(--radius-lg);padding:26px;box-shadow:0 8px 0 rgba(30,35,64,.15);}
+.avail-finder h3{font-size:21px;margin-bottom:16px;}
+.field-row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.field{margin-bottom:12px;}
+.field label{display:block;font-family:var(--font-ticket);font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--ink-faint);margin-bottom:6px;}
+.field input,.field select,.field textarea{width:100%;background:var(--surface-2);border:2px solid var(--border-dark);color:var(--ink);padding:11px 12px;border-radius:10px;}
+.field input:focus,.field select:focus,.field textarea:focus{outline:none;border-color:var(--pink);}
+.field textarea{resize:vertical;min-height:80px;}
+
+/* ---------- CATEGORY TILES ---------- */
+.cat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;padding:50px 0;}
+.cat-tile{background:var(--surface);border:3px solid var(--ink);border-radius:var(--radius-lg);overflow:hidden;transition:.15s transform;box-shadow:0 6px 0 rgba(30,35,64,.12);}
+.cat-tile:hover{transform:translateY(-3px) rotate(-.6deg);}
+.cat-media{aspect-ratio:16/12;background:var(--surface-2);position:relative;overflow:hidden;}
+.cat-media img{width:100%;height:100%;object-fit:cover;}
+.cat-tag{position:absolute;top:10px;left:10px;background:var(--yellow);color:var(--ink);font-family:var(--font-ticket);font-size:10px;font-weight:700;padding:4px 9px;border-radius:20px;z-index:1;}
+.cat-body{padding:14px 16px 17px;}
+.cat-body h3{font-size:19px;}
+.cat-desc{color:var(--ink-faint);font-size:12.5px;font-weight:600;margin-top:2px;}
+.section-head{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:22px;flex-wrap:wrap;gap:10px;}
+.section-head a{font-family:var(--font-ticket);font-size:12px;color:var(--teal-dark);font-weight:700;}
+
+/* ---------- ITEM GRID / CARD ---------- */
+.item-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;}
+.i-card{background:var(--surface);border:3px solid var(--ink);border-radius:var(--radius-lg);overflow:hidden;display:flex;flex-direction:column;box-shadow:0 6px 0 rgba(30,35,64,.12);transition:.15s transform;}
+.i-card:hover{transform:translateY(-2px);}
+.i-media{aspect-ratio:1/1;background:var(--surface-2);position:relative;overflow:hidden;}
+.i-media img{width:100%;height:100%;object-fit:cover;}
+.ph-img{width:100%;height:100%;display:flex;align-items:center;justify-content:center;color:var(--ink-faint);}
+.i-body{padding:14px 15px 16px;display:flex;flex-direction:column;gap:6px;flex:1;}
+.i-cat{font-family:var(--font-ticket);font-size:10px;color:var(--teal-dark);letter-spacing:.05em;text-transform:uppercase;font-weight:700;}
+.i-name{font-family:var(--font-display);font-weight:700;font-size:18px;line-height:1.15;}
+.i-avail{font-size:12px;font-weight:700;}
+.i-price-row{display:flex;align-items:baseline;gap:6px;margin-top:auto;padding-top:8px;}
+.i-price{font-family:var(--font-ticket);font-weight:700;font-size:18px;color:var(--pink-dark);}
+.i-price-unit{font-size:11.5px;color:var(--ink-faint);font-weight:700;}
+.i-actions{padding:0 15px 15px;}
+
+/* ---------- FILTER BAR ---------- */
+.filter-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:22px;}
+.crumbs{font-family:var(--font-ticket);font-size:12px;color:var(--ink-faint);margin-bottom:14px;}
+.crumbs a{color:var(--teal-dark);font-weight:700;}
+
+/* ---------- ITEM DETAIL ---------- */
+.pd-grid{display:grid;grid-template-columns:1fr 1fr;gap:46px;padding:32px 0 64px;}
+.pd-main-media{aspect-ratio:1/1;background:var(--surface);border:3px solid var(--ink);border-radius:var(--radius-lg);overflow:hidden;margin-bottom:10px;}
+.pd-main-media img,.pd-main-media video{width:100%;height:100%;object-fit:cover;}
+.pd-thumbs{display:flex;gap:8px;flex-wrap:wrap;}
+.pd-thumb{width:64px;height:64px;border-radius:10px;overflow:hidden;border:2px solid var(--border-dark);cursor:pointer;background:var(--surface-2);}
+.pd-thumb.active{border-color:var(--pink);}
+.pd-thumb img{width:100%;height:100%;object-fit:cover;}
+.pd-name{font-size:clamp(28px,3.6vw,40px);margin:8px 0 10px;}
+.pd-price{font-family:var(--font-ticket);font-size:26px;color:var(--pink-dark);font-weight:700;}
+.pd-price-unit{font-size:14px;color:var(--ink-faint);font-weight:700;}
+.pd-desc{color:var(--ink-dim);margin:16px 0;font-weight:500;}
+.qty-stepper{display:flex;align-items:center;border:2px solid var(--ink);border-radius:999px;overflow:hidden;width:fit-content;}
+.qty-stepper button{width:38px;height:42px;background:var(--surface-2);font-size:17px;font-weight:700;}
+.qty-stepper button:hover{background:var(--surface);}
+.qty-stepper input{width:46px;text-align:center;height:42px;border:none;border-left:2px solid var(--ink);border-right:2px solid var(--ink);background:var(--surface);font-weight:700;}
+.add-row{display:flex;gap:12px;align-items:center;margin:20px 0;}
+.spec-block{border:3px solid var(--ink);border-radius:var(--radius-lg);padding:18px 20px;margin-top:20px;background:var(--surface);}
+.spec-row{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px dashed var(--border-dark);font-size:13.5px;}
+.spec-row:last-child{border-bottom:none;}
+.spec-row .k{color:var(--ink-faint);font-weight:700;}
+.deposit-note{background:var(--yellow-bg);border-radius:10px;padding:10px 14px;font-size:12.5px;font-weight:700;color:var(--ink-dim);margin-top:14px;}
+
+/* ---------- BOOKING CART ---------- */
+.cart-layout{display:grid;grid-template-columns:1.6fr 1fr;gap:32px;padding:34px 0 70px;align-items:start;}
+.cart-item{display:grid;grid-template-columns:74px 1fr auto;gap:14px;padding:16px 0;border-bottom:2px dashed var(--border-dark);align-items:center;}
+.cart-item .ci-thumb{width:74px;height:74px;border-radius:12px;overflow:hidden;background:var(--surface-2);border:2px solid var(--border-dark);}
+.cart-item .ci-thumb img{width:100%;height:100%;object-fit:cover;}
+.ci-name{font-family:var(--font-display);font-weight:700;font-size:16px;}
+.ci-sub{font-family:var(--font-ticket);font-size:11px;color:var(--ink-faint);margin-top:2px;}
+.ci-remove{font-family:var(--font-ticket);font-size:11px;color:var(--danger);margin-top:6px;font-weight:700;cursor:pointer;}
+.summary-card{background:var(--surface);border:3px solid var(--ink);border-radius:var(--radius-lg);padding:22px;position:sticky;top:calc(var(--header-h) + 20px);box-shadow:0 6px 0 rgba(30,35,64,.12);}
+.summary-row{display:flex;justify-content:space-between;padding:9px 0;font-size:14px;color:var(--ink-dim);font-weight:600;}
+.summary-row.total{border-top:2px solid var(--ink);margin-top:8px;padding-top:14px;font-size:19px;color:var(--ink);font-weight:800;}
+.summary-row .amt{font-family:var(--font-ticket);}
+.event-dates-chip{background:var(--teal-bg);color:var(--teal-dark);border-radius:10px;padding:10px 12px;font-size:12.5px;font-weight:700;margin-bottom:14px;}
+
+/* ---------- CHECKOUT ---------- */
+.checkout-grid{display:grid;grid-template-columns:1.5fr 1fr;gap:32px;padding:34px 0 70px;align-items:start;}
+.co-block{background:var(--surface);border:3px solid var(--ink);border-radius:var(--radius-lg);padding:22px;margin-bottom:20px;box-shadow:0 6px 0 rgba(30,35,64,.10);}
+.co-block h3{font-size:18px;margin-bottom:16px;}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.form-grid .span2{grid-column:1/-1;}
+.pay-methods{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.pay-opt{border:2px solid var(--border-dark);border-radius:12px;padding:13px 14px;cursor:pointer;display:flex;align-items:center;justify-content:space-between;background:var(--surface-2);}
+.pay-opt:hover{border-color:var(--pink);}
+.pay-opt.selected{border-color:var(--pink);background:var(--pink-bg);}
+.pay-opt input{accent-color:var(--pink);}
+.pay-opt .po-name{font-weight:700;font-size:13.5px;}
+.pay-instructions{margin-top:16px;background:var(--surface-2);border:2px dashed var(--border-dark);border-radius:12px;padding:16px;font-size:13.5px;}
+.pay-instructions dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin-top:10px;font-family:var(--font-ticket);font-size:12.5px;}
+.pay-instructions dt{color:var(--ink-faint);}
+.pay-instructions dd{color:var(--ink);word-break:break-all;}
+.file-drop{border:2px dashed var(--border-dark);border-radius:12px;padding:16px;text-align:center;font-size:13px;color:var(--ink-faint);cursor:pointer;font-weight:700;}
+.file-drop:hover{border-color:var(--pink);}
+.delivery-note{background:var(--yellow-bg);border-radius:10px;padding:10px 12px;font-size:12px;font-weight:700;color:var(--ink-dim);margin-top:8px;}
+
+/* ---------- CONFIRMATION ---------- */
+.confirm-wrap{max-width:560px;margin:0 auto;padding:64px 0;text-align:center;}
+.confirm-check{width:68px;height:68px;border-radius:50%;background:var(--teal);color:#fff;display:flex;align-items:center;justify-content:center;margin:0 auto 20px;border:3px solid var(--ink);}
+.booking-num{font-family:var(--font-ticket);font-size:22px;color:var(--pink-dark);margin:10px 0 24px;font-weight:700;}
+
+/* ---------- EMPTY / LOADING ---------- */
+.empty-state{text-align:center;padding:70px 20px;color:var(--ink-faint);}
+.empty-state h3{color:var(--ink-dim);margin-bottom:8px;font-size:21px;}
+.loading-row{display:flex;align-items:center;justify-content:center;padding:80px 0;color:var(--ink-faint);font-family:var(--font-ticket);font-size:13px;letter-spacing:.04em;}
+
+/* ---------- FOOTER ---------- */
+#site-footer{margin-top:auto;border-top:3px solid var(--ink);background:var(--ink);color:#fff;padding:44px 0 26px;}
+.footer-grid{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:32px;margin-bottom:32px;}
+.footer-grid h4{font-family:var(--font-ticket);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#8a8fae;margin-bottom:14px;}
+.footer-grid a,.footer-grid p{display:block;font-size:13.5px;color:#d3d5e8;margin-bottom:9px;font-weight:600;}
+.footer-bottom{border-top:1px solid #383c5c;padding-top:20px;display:flex;justify-content:space-between;font-size:12px;color:#8a8fae;flex-wrap:wrap;gap:8px;}
+.footer-bottom a{color:#8a8fae;}
+
+/* ---------- TOAST ---------- */
+#toast-host{position:fixed;bottom:22px;right:22px;z-index:200;display:flex;flex-direction:column;gap:10px;}
+.toast{background:var(--ink);border:2px solid var(--ink);border-left:5px solid var(--teal);color:#fff;padding:13px 18px;border-radius:12px;font-size:13.5px;font-weight:600;box-shadow:0 6px 0 rgba(0,0,0,.15);min-width:240px;animation:toastIn .18s ease-out;}
+.toast.error{border-left-color:var(--pink);}
+.toast.success{border-left-color:var(--teal);}
+@keyframes toastIn{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
+
+/* ---------- SCROLL REVEAL ---------- */
+.reveal{opacity:0;transform:translateY(20px);transition:opacity .55s ease,transform .55s ease;}
+.reveal.in-view{opacity:1;transform:translateY(0);}
+@media (prefers-reduced-motion: reduce){.reveal{opacity:1;transform:none;transition:none;}}
+
+/* ---------- WHY CHOOSE US (mirrors .cat-tile) ---------- */
+.why-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;}
+.why-card{background:var(--surface);border:3px solid var(--ink);border-radius:var(--radius-lg);padding:22px 20px;box-shadow:0 6px 0 rgba(30,35,64,.12);transition:.15s transform;}
+.why-card:hover{transform:translateY(-3px) rotate(-.5deg);}
+.why-icon-wrap{width:52px;height:52px;border-radius:50%;background:var(--pink-bg);display:flex;align-items:center;justify-content:center;margin-bottom:16px;}
+.why-icon-wrap svg{width:26px;height:26px;color:var(--pink-dark);}
+.why-card:nth-child(2) .why-icon-wrap{background:var(--teal-bg);}
+.why-card:nth-child(2) .why-icon-wrap svg{color:var(--teal-dark);}
+.why-card:nth-child(3) .why-icon-wrap{background:var(--yellow-bg);}
+.why-card:nth-child(3) .why-icon-wrap svg{color:var(--yellow-dark);}
+.why-card h3{font-size:19px;margin-bottom:8px;}
+.why-card p{color:var(--ink-faint);font-size:13px;line-height:1.55;font-weight:600;}
+
+/* ---------- STATS ---------- */
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;}
+.stat-cell{background:var(--surface);border:3px solid var(--ink);border-radius:var(--radius-lg);padding:26px 16px;text-align:center;box-shadow:0 6px 0 rgba(30,35,64,.1);}
+.stat-num{font-family:var(--font-ticket);font-weight:700;font-size:clamp(28px,3.2vw,36px);color:var(--pink-dark);}
+.stat-label{color:var(--ink-faint);font-size:12.5px;margin-top:6px;font-weight:700;}
+
+/* ---------- REVIEWS MARQUEE ---------- */
+.reviews-marquee-wrap{overflow:hidden;padding:6px 0;}
+.marquee-row{display:flex;gap:16px;width:max-content;margin-bottom:16px;}
+.marquee-row.dir-left{animation:mqLeft 70s linear infinite;}
+.marquee-row.dir-right{animation:mqRight 70s linear infinite;}
+.marquee-row:hover{animation-play-state:paused;}
+@keyframes mqLeft{from{transform:translateX(0);}to{transform:translateX(-50%);}}
+@keyframes mqRight{from{transform:translateX(-50%);}to{transform:translateX(0);}}
+@media (prefers-reduced-motion: reduce){.marquee-row{animation:none;flex-wrap:wrap;width:auto;}}
+.rv-card{background:var(--surface);border:3px solid var(--ink);border-radius:var(--radius-lg);padding:18px;width:310px;flex-shrink:0;box-shadow:0 5px 0 rgba(30,35,64,.08);}
+.rv-stars{color:var(--yellow-dark);letter-spacing:2px;font-size:13px;margin-bottom:9px;}
+.rv-quote{font-size:13px;color:var(--ink-dim);line-height:1.55;margin-bottom:14px;font-weight:600;min-height:78px;}
+.rv-author{display:flex;align-items:center;gap:10px;}
+.rv-avatar{width:34px;height:34px;border-radius:50%;color:#fff;display:flex;align-items:center;justify-content:center;font-family:var(--font-display);font-weight:700;font-size:13px;flex-shrink:0;}
+.rv-name{font-weight:700;font-size:12.5px;}
+.rv-tag{font-size:10.5px;color:var(--ink-faint);font-weight:600;}
+
+/* ---------- RESPONSIVE ---------- */
+@media (max-width:980px){
+  .cat-grid{grid-template-columns:repeat(2,1fr);}
+  .item-grid{grid-template-columns:repeat(2,1fr);}
+  .hero-grid{grid-template-columns:1fr;}
+  .pd-grid{grid-template-columns:1fr;gap:28px;}
+  .cart-layout,.checkout-grid{grid-template-columns:1fr;}
+  .footer-grid{grid-template-columns:1fr 1fr;}
+  .why-grid{grid-template-columns:1fr 1fr;}
+  .stats-grid{grid-template-columns:1fr 1fr;}
+}
+@media (max-width:700px){
+  .main-nav{display:none;}
+  .hamburger{display:flex;}
+  .cat-grid{grid-template-columns:1fr 1fr;gap:10px;}
+  .item-grid{grid-template-columns:1fr 1fr;gap:10px;}
+  .form-grid{grid-template-columns:1fr;}
+  .pay-methods{grid-template-columns:1fr;}
+  .footer-grid{grid-template-columns:1fr 1fr;}
+  .wrap{padding:0 16px;}
+  .date-panel{width:calc(100vw - 32px);right:-16px;}
+  .date-pill span.dp-text{display:none;}
+  .why-grid{grid-template-columns:1fr;}
+  .rv-card{width:260px;}
+}
+#mobile-nav{display:none;position:fixed;inset:var(--header-h) 0 0 0;background:var(--cream);z-index:39;overflow:auto;padding:20px;}
+#mobile-nav.open{display:block;}
+#mobile-nav a{display:block;padding:14px 4px;border-bottom:2px dashed var(--border-dark);font-family:var(--font-display);font-size:19px;font-weight:700;}
+</style>
+</head>
+<body>
+
+<header id="site-header">
+  <div class="wrap header-row">
+    <a href="#/" class="brand"><span class="brand-mark"></span><span id="brand-name">Marcus Inflatable and Party Rentals.</span></a>
+    <nav class="main-nav">
+      <a href="#/">Home</a>
+      <div class="nav-shop-wrap">
+        <span class="nav-shop">Browse ▾</span>
+        <div class="shop-drop" id="nav-cat-list"></div>
+      </div>
+    </nav>
+    <div class="date-bar-wrap">
+      <button class="date-pill" id="date-pill-btn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+        <span class="dp-text" id="date-pill-text">Select Event Date</span>
+      </button>
+      <div class="date-panel" id="date-panel">
+        <div class="eyebrow" style="margin-bottom:10px;">Your Event</div>
+        <div class="field"><label>Event Date</label><input type="date" id="dp-start"></div>
+        <div class="multi-check"><input type="checkbox" id="dp-multi"><label for="dp-multi">Multi-day rental?</label></div>
+        <div class="field" id="dp-end-wrap" style="display:none;"><label>Return Date</label><input type="date" id="dp-end"></div>
+        <div class="date-warn" id="date-warn"></div>
+        <button class="btn btn-pink btn-block" id="dp-apply">Check Availability</button>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="icon-btn" id="mobile-toggle" aria-label="Menu">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+      </button>
+      <a href="#/booking-cart" class="icon-btn" aria-label="Booking Cart">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.7 13.4a2 2 0 0 0 2 1.6h9.7a2 2 0 0 0 2-1.6L23 6H6"/></svg>
+        <span class="cart-count" id="cart-count" style="display:none;">0</span>
+      </a>
+    </div>
+  </div>
+</header>
+
+<div id="mobile-nav">
+  <a href="#/">Home</a>
+  <div id="mobile-cat-list"></div>
+</div>
+
+<main id="app"></main>
+
+<footer id="site-footer">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div>
+        <h4>About</h4>
+        <p id="footer-tagline" style="color:#d3d5e8;">Making every event unforgettable.</p>
+      </div>
+      <div>
+        <h4>Browse</h4>
+        <div id="footer-cat-list"></div>
+      </div>
+      <div>
+        <h4>Contact</h4>
+        <p id="footer-email">—</p>
+        <p id="footer-phone">—</p>
+        <p id="footer-whatsapp">—</p>
+      </div>
+      <div>
+        <h4>Payments</h4>
+        <p>Bank · Zelle · Cash App</p>
+        <p>Chime · Apple Pay · Bitcoin</p>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span id="footer-copy">© 2026 Marcus Inflatable and Party Rentals</span>
+      <a href="admin.html">Store Admin →</a>
+    </div>
+  </div>
+</footer>
+
+<div id="toast-host"></div>
+
+<script>
+/* =========================================================
+   CONFIG — fill these in from your Supabase project
+   (this is a SEPARATE Supabase project from the parts store)
+   ========================================================= */
+const SUPABASE_URL = "https://cpwzqeibsqvkbuepdgyb.supabase.co";
+const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNwd3pxZWlic3F2a2J1ZXBkZ3liIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU3NTE2NDMsImV4cCI6MjEwMTMyNzY0M30.XML71Wsog749sDbIeRW809zVmmy7svP8sP9F5o30nrc";
+const supabaseC = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+/* =========================================================
+   STATE
+   ========================================================= */
+const state = {
+  store:{}, categories:[], items:[], blockedDates:[], paymentMethods:[],
+  dateRange:{start:null,end:null}, bookedQtyMap:{},
+  cart:[], loading:true,
+  checkoutForm:{name:'',email:'',phone:'',address:'',city:'',region:'',postal:'',country:'',eventNotes:'',paymentMethod:'',reference:''},
+  paymentProofFile:null, placingOrder:false, lastBooking:null,
+};
+
+/* =========================================================
+   UTILITIES
+   ========================================================= */
+function esc(str){ if(str===null||str===undefined) return ''; const d=document.createElement('div'); d.textContent=String(str); return d.innerHTML; }
+const moneyFmt = new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'});
+function money(n){ return moneyFmt.format(n||0); }
+function slugify(s){ return String(s).toLowerCase().trim().replace(/[^a-z0-9]+/g,'-').replace(/(^-|-$)/g,''); }
+function qs(sel,el){ return (el||document).querySelector(sel); }
+function qsa(sel,el){ return Array.from((el||document).querySelectorAll(sel)); }
+function placeholderImg(){ return `<div class="ph-img"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="5" width="18" height="14" rx="1.5"/><circle cx="8.5" cy="10" r="1.4"/><path d="M21 16l-5.2-5.2a1.5 1.5 0 0 0-2.1 0L4 20"/></svg></div>`; }
+function firstMedia(it){ const m=(it.item_media||[]).slice().sort((a,b)=>a.sort_order-b.sort_order); return m[0]||null; }
+function currentYear(){ return new Date().getFullYear(); }
+function toast(msg,type){
+  const host=qs('#toast-host'); const el=document.createElement('div');
+  el.className='toast'+(type?' '+type:''); el.textContent=msg;
+  host.appendChild(el); setTimeout(()=>el.remove(),4200);
+}
+function toISODate(d){ return d.toISOString().slice(0,10); }
+function fmtDateShort(iso){ if(!iso) return ''; const d=new Date(iso+'T00:00:00'); return d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}); }
+function daysBetween(startIso,endIso){ const a=new Date(startIso+'T00:00:00'), b=new Date(endIso+'T00:00:00'); return Math.round((b-a)/86400000)+1; }
+function rangesOverlap(aStart,aEnd,bStart,bEnd){ return aStart<=bEnd && bStart<=aEnd; }
+
+/* =========================================================
+   DATA LOADING
+   ========================================================= */
+async function loadAll(){
+  const [store, cats, items, blocked, pay] = await Promise.all([
+    supabaseC.from('store_settings').select('*').eq('id',1).maybeSingle(),
+    supabaseC.from('categories').select('*').order('sort_order'),
+    supabaseC.from('rental_items').select('*, categories(id,name,slug), item_media(id,url,media_type,sort_order)').eq('is_active',true).order('created_at',{ascending:false}),
+    supabaseC.from('blocked_dates').select('*'),
+    supabaseC.from('payment_settings').select('*').eq('is_active',true).order('sort_order'),
+  ]);
+  state.store = store.data || {store_name:'Marcus Inflatable and Party Rentals'};
+  state.categories = cats.data || [];
+  state.items = items.data || [];
+  state.blockedDates = (blocked.data||[]).map(b=>b.blocked_date);
+  state.paymentMethods = pay.data || [];
+  applyBranding();
+  renderNavCategories();
+}
+function applyBranding(){
+  const s = state.store;
+  document.title = s.store_name || 'Party Rentals';
+  qs('#brand-name').textContent = s.store_name || 'Marcus Inflatable and Party Rentals';
+  qs('#footer-tagline').textContent = s.tagline || 'Making every event unforgettable.';
+  qs('#footer-email').textContent = s.contact_email || '—';
+  qs('#footer-phone').textContent = s.contact_phone || '—';
+  qs('#footer-whatsapp').textContent = s.contact_whatsapp ? ('WhatsApp: '+s.contact_whatsapp) : '—';
+  qs('#footer-copy').textContent = `© ${currentYear()} ${s.store_name||'Marcus inflatable and Party Rentals'}`;
+}
+function renderNavCategories(){
+  const links = state.categories.map(c=>`<a href="#/category/${c.slug}">${esc(c.name)}</a>`).join('');
+  qs('#nav-cat-list').innerHTML = links;
+  qs('#mobile-cat-list').innerHTML = links;
+  qs('#footer-cat-list').innerHTML = state.categories.map(c=>`<a href="#/category/${c.slug}">${esc(c.name)}</a>`).join('');
+}
+
+/* =========================================================
+   AVAILABILITY
+   ========================================================= */
+async function applyDateRange(start,end){
+  state.dateRange = {start,end};
+  const { data, error } = await supabaseC.rpc('get_booked_quantities',{p_start:start,p_end:end});
+  state.bookedQtyMap = {};
+  if(!error && data) data.forEach(row=>{ state.bookedQtyMap[row.rental_item_id] = +row.booked_qty; });
+  revalidateCartAgainstAvailability();
+  updateDatePillLabel();
+  renderRoute();
+}
+function availableQty(itemId){
+  const item = state.items.find(i=>i.id===itemId);
+  if(!item) return 0;
+  const booked = state.bookedQtyMap[itemId]||0;
+  return Math.max(0, item.quantity_available - booked);
+}
+function hasDateRange(){ return !!(state.dateRange.start && state.dateRange.end); }
+function rangeHitsBlockedDate(start,end){
+  return state.blockedDates.some(bd=> bd>=start && bd<=end);
+}
+function revalidateCartAgainstAvailability(){
+  if(!hasDateRange() || state.cart.length===0) return;
+  state.cart.forEach(ci=>{
+    const avail = availableQty(ci.id);
+    if(ci.qty > avail){
+      toast(`Adjusted ${ci.name} to ${avail} — that's what's left for your new dates.`, 'error');
+      ci.qty = avail;
+    }
+  });
+  state.cart = state.cart.filter(ci=>ci.qty>0);
+  updateCartBadge();
+}
+function updateDatePillLabel(){
+  const el = qs('#date-pill-text');
+  if(hasDateRange()){
+    el.textContent = state.dateRange.start===state.dateRange.end ? fmtDateShort(state.dateRange.start) : `${fmtDateShort(state.dateRange.start)} – ${fmtDateShort(state.dateRange.end)}`;
+  } else {
+    el.textContent = 'Select Event Date';
+  }
+}
+
+/* =========================================================
+   DATE PICKER UI
+   ========================================================= */
+qs('#date-pill-btn').addEventListener('click', ()=>{
+  qs('#date-panel').classList.toggle('open');
+  const today = toISODate(new Date());
+  if(!qs('#dp-start').value) qs('#dp-start').value = state.dateRange.start || today;
+  qs('#dp-start').min = today;
+  qs('#dp-end').min = qs('#dp-start').value;
+});
+document.addEventListener('click', e=>{
+  if(!e.target.closest('.date-bar-wrap')) qs('#date-panel').classList.remove('open');
+});
+qs('#dp-multi').addEventListener('change', e=>{
+  qs('#dp-end-wrap').style.display = e.target.checked ? 'block':'none';
+  if(!e.target.checked) qs('#dp-end').value='';
+});
+qs('#dp-start').addEventListener('change', ()=>{ qs('#dp-end').min = qs('#dp-start').value; });
+qs('#dp-apply').addEventListener('click', async ()=>{
+  const start = qs('#dp-start').value;
+  const multi = qs('#dp-multi').checked;
+  const end = multi ? (qs('#dp-end').value||start) : start;
+  const warn = qs('#date-warn');
+  if(!start){ warn.textContent='Pick a date to continue.'; warn.classList.add('show'); return; }
+  if(end<start){ warn.textContent='Return date must be after the event date.'; warn.classList.add('show'); return; }
+  if(rangeHitsBlockedDate(start,end)){ warn.textContent="We're closed on one of those dates — pick another."; warn.classList.add('show'); return; }
+  warn.classList.remove('show');
+  await applyDateRange(start,end);
+  qs('#date-panel').classList.remove('open');
+  toast('Availability updated for your dates.','success');
+});
+
+/* =========================================================
+   CART (booking cart)
+   ========================================================= */
+function addToCart(item, qty){
+  if(!hasDateRange()){ qs('#date-panel').classList.add('open'); toast('Pick your event date first.','error'); return; }
+  qty = Math.max(1, qty||1);
+  const avail = availableQty(item.id);
+  const existing = state.cart.find(i=>i.id===item.id);
+  const currentQty = existing?existing.qty:0;
+  if(currentQty+qty > avail){ toast(`Only ${avail} of ${item.name} available for these dates.`,'error'); return; }
+  const media = firstMedia(item);
+  if(existing){ existing.qty += qty; }
+  else { state.cart.push({ id:item.id, name:item.name, sku:item.sku, price:+item.price_per_day, deposit:+item.security_deposit, image: media?media.url:null, qty }); }
+  updateCartBadge();
+  toast(`Added ${item.name} to your booking`, 'success');
+}
+function removeFromCart(id){ state.cart = state.cart.filter(i=>i.id!==id); updateCartBadge(); if(location.hash==='#/booking-cart') renderRoute(); }
+function setQty(id, qty){
+  const it=state.cart.find(i=>i.id===id); if(!it) return;
+  const avail = availableQty(id);
+  qty = Math.max(1, Math.min(qty, avail||qty));
+  it.qty=qty;
+  if(location.hash==='#/booking-cart') renderRoute();
+  updateCartBadge();
+}
+function rentalDays(){ return hasDateRange() ? daysBetween(state.dateRange.start, state.dateRange.end) : 1; }
+function cartSubtotal(){ const days=rentalDays(); return state.cart.reduce((s,i)=>s+i.price*i.qty*days,0); }
+function cartDeposit(){ return state.cart.reduce((s,i)=>s+i.deposit*i.qty,0); }
+function cartCount(){ return state.cart.reduce((s,i)=>s+i.qty,0); }
+function updateCartBadge(){
+  const el = qs('#cart-count'); const n = cartCount();
+  el.textContent = n; el.style.display = n>0 ? 'flex':'none';
+}
+function selectedPaymentMethod(){ return state.paymentMethods.find(m=>m.method===state.checkoutForm.paymentMethod); }
+function currentDiscount(){ const m=selectedPaymentMethod(); return m && m.discount_percent ? +(cartSubtotal()*m.discount_percent/100).toFixed(2) : 0; }
+function currentTotal(){ return +(cartSubtotal()+cartDeposit()-currentDiscount()).toFixed(2); }
+
+/* =========================================================
+   ROUTER
+   ========================================================= */
+function navigate(path){ location.hash = path; }
+window.addEventListener('hashchange', renderRoute);
+function parseHash(){ const h=location.hash.replace(/^#/,'')||'/'; return h.split('/').filter(Boolean); }
+function renderRoute(){
+  window.scrollTo(0,0);
+  qs('#mobile-nav').classList.remove('open');
+  const parts = parseHash();
+  const app = qs('#app');
+  if(parts.length===0) return renderHome(app);
+  if(parts[0]==='category') return renderCategory(app, parts[1]);
+  if(parts[0]==='item') return renderItemDetail(app, parts[1]);
+  if(parts[0]==='available') return renderAvailable(app);
+  if(parts[0]==='search') return renderSearch(app, decodeURIComponent(parts[1]||''));
+  if(parts[0]==='booking-cart') return renderCart(app);
+  if(parts[0]==='checkout') return renderCheckout(app);
+  if(parts[0]==='confirmation') return renderConfirmation(app);
+  return renderHome(app);
+}
+
+/* =========================================================
+   SHARED: availability finder + item card + category tile
+   ========================================================= */
+function availFinderHTML(){
+  return `
+    <div class="avail-finder">
+      <div class="eyebrow">Availability Finder</div>
+      <h3>Check Your Event Date</h3>
+      <p style="color:var(--ink-faint);font-size:12.5px;font-weight:600;margin-bottom:14px;">Use the date picker in the header to see what's free — then browse below.</p>
+      <button class="btn btn-pink btn-block" data-action="open-date-panel">Pick Your Date</button>
+    </div>`;
+}
+function availabilityBadge(item){
+  if(!hasDateRange()) return `<span class="i-avail" style="color:var(--ink-faint);">Pick a date to check availability</span>`;
+  const avail = availableQty(item.id);
+  if(avail<=0) return `<span class="badge badge-danger">Fully Booked</span>`;
+  if(avail<=2) return `<span class="badge badge-warn">${avail} Left</span>`;
+  return `<span class="badge badge-ok">${avail} Available</span>`;
+}
+function itemCard(it){
+  const media = firstMedia(it);
+  const img = media ? `<img src="${esc(media.url)}" alt="${esc(it.name)}" loading="lazy">` : placeholderImg();
+  const avail = hasDateRange() ? availableQty(it.id) : null;
+  const soldOut = hasDateRange() && avail<=0;
+  return `
+  <div class="i-card">
+    <a href="#/item/${it.id}" class="i-media">${img}</a>
+    <div class="i-body">
+      <span class="i-cat">${esc(it.categories?it.categories.name:'')}</span>
+      <a href="#/item/${it.id}"><h3 class="i-name">${esc(it.name)}</h3></a>
+      ${availabilityBadge(it)}
+      <div class="i-price-row">
+        <span class="i-price">${money(it.price_per_day)}</span><span class="i-price-unit">/ day</span>
+      </div>
+    </div>
+    <div class="i-actions">
+      <button class="btn btn-sm btn-block ${soldOut?'':'btn-teal'}" data-action="quick-add" data-id="${it.id}" ${soldOut?'disabled':''}>${soldOut?'Fully Booked':'Add to Booking'}</button>
+    </div>
+  </div>`;
+}
+function categoryTile(c, i){
+  const img = c.image_url ? `<img src="${esc(c.image_url)}" alt="${esc(c.name)}" loading="lazy">` : placeholderImg();
+  const tags = ['Fun','Popular','Hot','New'];
+  return `
+  <a href="#/category/${c.slug}" class="cat-tile">
+    <div class="cat-media"><span class="cat-tag">${tags[i%tags.length]}</span>${img}</div>
+    <div class="cat-body"><h3>${esc(c.name)}</h3><div class="cat-desc">${esc(c.description||'Book '+c.name)}</div></div>
+  </a>`;
+}
+
+/* =========================================================
+   VIEW: HOME
+   ========================================================= */
+function renderHome(app){
+  const featured = state.items.filter(i=>i.is_featured).slice(0,4);
+  const recent = state.items.slice(0,8);
+  app.innerHTML = `
+    <section class="hero">
+      <div class="hero-bg" aria-hidden="true">
+        <svg viewBox="0 0 1400 520" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+          <rect width="1400" height="520" fill="#FFF8EE"/>
+          <circle cx="1220" cy="90" r="150" fill="#FFC845" opacity=".35"/>
+          <circle cx="120" cy="440" r="190" fill="#0FB8A6" opacity=".16"/>
+          <circle cx="1300" cy="430" r="110" fill="#FF3E7F" opacity=".14"/>
+          <path d="M0 500 Q175 470 350 500 T700 500 T1050 500 T1400 500 V520 H0 Z" fill="#FFEBD1"/>
+        </svg>
+      </div>
+      <div class="wrap hero-grid">
+        <div>
+          <div class="eyebrow">Book Your Next Event</div>
+          <h1 class="h-display">Let's Make It<br>Unforgettable</h1>
+          <p class="lead">${esc(state.store.tagline||'Bounce houses, slides, mechanical bulls and more — delivered and set up for your big day.')}</p>
+          <div class="bunting" style="justify-content:flex-start;margin-top:18px;"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+        </div>
+        ${availFinderHTML()}
+      </div>
+    </section>
+
+    <section class="wrap">
+      <div class="section-head"><h2 class="h-section">Browse By Category</h2></div>
+      <div class="cat-grid">${state.categories.map((c,i)=>categoryTile(c,i)).join('')}</div>
+    </section>
+
+    ${featured.length?`
+    <section class="wrap" style="padding-bottom:56px;">
+      <div class="section-head"><h2 class="h-section">Crowd Favorites</h2></div>
+      <div class="item-grid">${featured.map(itemCard).join('')}</div>
+    </section>`:''}
+
+    ${recent.length?`
+    <section class="wrap" style="padding-bottom:70px;">
+      <div class="section-head"><h2 class="h-section">Recently Added</h2><a href="#/category/${state.categories[0]?state.categories[0].slug:''}">View All →</a></div>
+      <div class="item-grid">${recent.map(itemCard).join('')}</div>
+    </section>`:''}
+
+    <section class="wrap" style="padding-bottom:60px;">
+      <div class="section-head"><h2 class="h-section reveal">Why Choose Us</h2></div>
+      <div class="why-grid">
+        <div class="why-card reveal">
+          <div class="why-icon-wrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="9"/></svg></div>
+          <h3>Clean &amp; Sanitized</h3>
+          <p>Every unit is washed, inspected, and sanitized before it reaches your event.</p>
+        </div>
+        <div class="why-card reveal">
+          <div class="why-icon-wrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="1" y="7" width="14" height="10"/><path d="M15 10h4l4 4v3h-8z"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="19" r="2"/></svg></div>
+          <h3>On-Time Setup &amp; Pickup</h3>
+          <p>Our crew handles delivery, setup, and takedown so you can focus on hosting.</p>
+        </div>
+        <div class="why-card reveal">
+          <div class="why-icon-wrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2l8 3v6c0 5-3.4 8.4-8 11-4.6-2.6-8-6-8-11V5l8-3Z"/></svg></div>
+          <h3>Fully Insured</h3>
+          <p>Licensed and insured equipment and delivery, for real peace of mind.</p>
+        </div>
+        <div class="why-card reveal">
+          <div class="why-icon-wrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></div>
+          <h3>Easy Online Booking</h3>
+          <p>Check real availability for your date and book online in a couple of minutes.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="wrap" style="padding-bottom:60px;">
+      <div class="section-head"><h2 class="h-section reveal">Trusted By Families &amp; Businesses</h2></div>
+      <div class="stats-grid reveal">
+        <div class="stat-cell"><div class="stat-num" data-count-to="5000" data-suffix="+">0</div><div class="stat-label">Customers Served</div></div>
+        <div class="stat-cell"><div class="stat-num" data-count-to="8" data-suffix="+">0</div><div class="stat-label">Years In Action</div></div>
+        <div class="stat-cell"><div class="stat-num" data-count-to="3500" data-suffix="+">0</div><div class="stat-label">Events Completed</div></div>
+        <div class="stat-cell"><div class="stat-num" data-count-to="60" data-suffix="+">0</div><div class="stat-label">Equipment Pieces</div></div>
+      </div>
+    </section>
+
+    <section class="wrap" style="padding-bottom:64px;">
+      <div class="section-head"><h2 class="h-section reveal">What Our Customers Say</h2></div>
+    </section>
+    <!-- Sample reviews for layout/demo purposes — swap in real customer reviews before launch -->
+    <section class="reviews-marquee-wrap">
+      <div class="marquee-row dir-left">${marqueeCards(0)}</div>
+      <div class="marquee-row dir-right">${marqueeCards(1)}</div>
+    </section>
+  `;
+  initHomeExtras();
+}
+const REVIEWS = [
+  ["Jessica M.","Birthday Party","Booked the castle bounce house for my daughter's 6th birthday and it was the hit of the party. Setup was quick and the team was so friendly.",5],
+  ["Marcus T.","Church Event","We rented the water slide for our youth event — kids didn't want to get off! Clean, well-maintained, and delivered right on time.",5],
+  ["Angela R.","Corporate Event","The mechanical bull was a huge surprise hit at our company picnic. Even our CEO gave it a try. Highly recommend for corporate events.",5],
+  ["David K.","Family Reunion","Easy online booking, clear pricing, and the tables and chairs arrived exactly as ordered. Made planning our reunion so much simpler.",5],
+  ["Priya S.","Block Party","Our combo bouncer had a slide AND a basketball hoop — the kids at the block party loved every second of it.",5],
+  ["Brian H.","Birthday Party","Great communication from start to finish. They confirmed our booking fast and showed up early to set up before guests arrived.",5],
+  ["Latoya W.","School Fundraiser","The obstacle course was perfect for our fundraiser. Older kids and teens had a blast racing each other.",5],
+  ["Carlos M.","Backyard Party","Rented the slip n slide for a hot summer weekend — such a simple thing but it made the whole afternoon. Will book again.",5],
+  ["Emily R.","Birthday Party","Everything was clean and smelled fresh, which mattered a lot to me with a toddler running around. Really appreciated that.",5],
+  ["Nathan B.","Carnival Theme","The concession stand add-on with popcorn and cotton candy took our carnival-themed party to another level.",4],
+  ["Grace L.","Backyard Party","Delivery crew was professional and explained the setup and safety guidelines clearly before they left.",5],
+  ["Tyrone J.","Birthday Party","We needed a last-minute booking for a birthday and they still managed to fit us in. Lifesavers.",5],
+  ["Samantha P.","Birthday Party","Quality of the bounce house was way better than I expected — no rips, no weird smell, looked almost new.",5],
+  ["Wei C.","Community Event","Booked three items for our HOA summer event and coordinating everything through their site was seamless.",5],
+  ["Monica D.","Corporate Event","The mechanical bull operator they sent was great with the kids and made sure everyone stayed safe.",5],
+  ["Andre F.","Backyard Party","Prices were fair compared to other rental companies I called around to, and the quality was noticeably better.",4],
+  ["Isabella G.","Quinceañera","Our daughter's quinceañera was extra special with the photo-worthy bounce castle they brought.",5],
+  ["Kevin O.","Birthday Party","Setup and takedown were both fast and left no mess behind in our yard.",5],
+  ["Rachel N.","Birthday Party","They were flexible when we had to push our event back a week due to weather — no hassle at all.",5],
+  ["Jordan A.","Backyard Party","The water slide had the perfect amount of water pressure — not too weak, not overwhelming for little ones.",5],
+  ["Fatima Q.","Family Reunion","Tables and chairs were sturdy and clean, and they even helped us figure out how many we'd need.",5],
+  ["Chloe V.","Baby Shower","Booked for a baby shower — the smaller bounce house option was perfect for our space and budget.",5],
+  ["Malik S.","Family Reunion","Everyone at the family reunion kept asking where we rented from. Definitely booking again next year.",5],
+  ["Olivia T.","Backyard Party","Their team double-checked our backyard measurements before delivery so nothing was a surprise on the day.",5],
+  ["Derek W.","Birthday Party","The obstacle course was more durable than I expected with a dozen kids climbing all over it for hours.",4],
+  ["Nina H.","Birthday Party","Booking online and picking our date on the calendar was way easier than the phone tag I did with other companies.",5],
+  ["Patrick R.","Fundraiser","We rented the mechanical bull for a fundraiser and it brought in way more energy than we expected.",5],
+  ["Ashley B.","Birthday Party","Punctual, courteous, and the bounce house was spotless. Couldn't have asked for a smoother rental.",5],
+  ["Hassan A.","Birthday Party","The combo unit kept both our younger and older kids entertained the entire party.",5],
+  ["Renee C.","Corporate Event","From booking to pickup, everything about working with this team felt easy and professional.",5],
+];
+const AVATAR_COLORS = ['var(--pink)','var(--teal)','var(--yellow-dark)'];
+function reviewCard(r,idx){
+  const [name,tag,quote,stars] = r;
+  const initial = name.charAt(0);
+  return `<div class="rv-card">
+    <div class="rv-stars">${'★'.repeat(stars)}${'☆'.repeat(5-stars)}</div>
+    <div class="rv-quote">"${esc(quote)}"</div>
+    <div class="rv-author">
+      <div class="rv-avatar" style="background:${AVATAR_COLORS[idx%3]};">${esc(initial)}</div>
+      <div><div class="rv-name">${esc(name)}</div><div class="rv-tag">${esc(tag)}</div></div>
+    </div>
+  </div>`;
+}
+function marqueeCards(offset){
+  const row = REVIEWS.filter((_,i)=>i%2===offset);
+  const cards = row.map((r,i)=>reviewCard(r,i)).join('');
+  return cards + cards; // duplicated for seamless loop
+}
+function initCounters(){
+  const nums = qsa('.stat-num[data-count-to]');
+  if(nums.length===0) return;
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const obs = new IntersectionObserver((entries)=>{
+    entries.forEach(entry=>{
+      if(!entry.isIntersecting) return;
+      const el = entry.target;
+      if(el.dataset.done) return;
+      el.dataset.done = '1';
+      const to = +el.dataset.countTo;
+      const suffix = el.dataset.suffix||'';
+      if(reduced){ el.textContent = to.toLocaleString()+suffix; obs.unobserve(el); return; }
+      const dur = 1300; const start = performance.now();
+      function tick(now){
+        const p = Math.min(1,(now-start)/dur);
+        const eased = 1-Math.pow(1-p,3);
+        el.textContent = Math.round(to*eased).toLocaleString()+suffix;
+        if(p<1) requestAnimationFrame(tick); else obs.unobserve(el);
+      }
+      requestAnimationFrame(tick);
+    });
+  }, {threshold:.4});
+  nums.forEach(el=>obs.observe(el));
+}
+function initRevealObserver(){
+  const els = qsa('.reveal');
+  if(els.length===0) return;
+  const obs = new IntersectionObserver((entries)=>{
+    entries.forEach(entry=>{ if(entry.isIntersecting){ entry.target.classList.add('in-view'); obs.unobserve(entry.target); } });
+  }, {threshold:.12});
+  els.forEach(el=>obs.observe(el));
+}
+function initHomeExtras(){
+  initRevealObserver();
+  initCounters();
+}
+
+/* =========================================================
+   VIEW: CATEGORY
+   ========================================================= */
+function renderCategory(app, slug){
+  const cat = state.categories.find(c=>c.slug===slug);
+  if(!cat){ app.innerHTML = emptyState('Category not found','Pick a category from the menu above.'); return; }
+  app.innerHTML = `
+    <div class="wrap" style="padding-top:26px;">
+      <div class="crumbs"><a href="#/">Home</a> / ${esc(cat.name)}</div>
+      <div class="filter-bar"><h1 class="h-section">${esc(cat.name)}</h1>${hasDateRange()?`<span class="badge badge-accent">${fmtDateShort(state.dateRange.start)}${state.dateRange.end!==state.dateRange.start?' – '+fmtDateShort(state.dateRange.end):''}</span>`:`<button class="btn btn-sm" data-action="open-date-panel">Pick a Date</button>`}</div>
+      <div id="grid-host">${(()=>{ const list=state.items.filter(i=>i.category_id===cat.id); return list.length? `<div class="item-grid">${list.map(itemCard).join('')}</div>` : emptyState('No items in this category yet','Check back soon, or browse another category.'); })()}</div>
+    </div>`;
+}
+
+/* =========================================================
+   VIEW: AVAILABLE (from availability finder)
+   ========================================================= */
+function renderAvailable(app){
+  const list = state.items;
+  app.innerHTML = `
+    <div class="wrap" style="padding-top:26px;">
+      <div class="crumbs"><a href="#/">Home</a> / Availability</div>
+      <div class="section-head"><h1 class="h-section">Everything For ${fmtDateShort(state.dateRange.start)}${state.dateRange.end!==state.dateRange.start?' – '+fmtDateShort(state.dateRange.end):''}</h1></div>
+      ${list.length? `<div class="item-grid">${list.map(itemCard).join('')}</div>` : emptyState('Nothing in the catalog yet','Check back soon.')}
+    </div>`;
+}
+
+/* =========================================================
+   VIEW: SEARCH
+   ========================================================= */
+function renderSearch(app, query){
+  const q = query.toLowerCase();
+  const list = state.items.filter(i=> (i.name||'').toLowerCase().includes(q) || (i.description||'').toLowerCase().includes(q));
+  app.innerHTML = `
+    <div class="wrap" style="padding-top:26px;">
+      <div class="crumbs"><a href="#/">Home</a> / Search</div>
+      <div class="section-head"><h1 class="h-section">Results for "${esc(query)}"</h1></div>
+      ${list.length? `<div class="item-grid">${list.map(itemCard).join('')}</div>` : emptyState('Nothing matched your search','Try a broader term, or browse by category.')}
+    </div>`;
+}
+
+/* =========================================================
+   VIEW: ITEM DETAIL
+   ========================================================= */
+function renderItemDetail(app, id){
+  const it = state.items.find(x=>x.id===id);
+  if(!it){ app.innerHTML = emptyState('Item not found','It may have been removed.'); return; }
+  const media = (it.item_media||[]).slice().sort((a,b)=>a.sort_order-b.sort_order);
+  const mainMedia = media[0];
+  const avail = hasDateRange() ? availableQty(it.id) : null;
+  const soldOut = hasDateRange() && avail<=0;
+  app.innerHTML = `
+    <div class="wrap pd-grid">
+      <div>
+        <div class="pd-main-media" id="pd-main">${mainMedia ? mediaTag(mainMedia) : placeholderImg()}</div>
+        ${media.length>1?`<div class="pd-thumbs">${media.map((m,i)=>`<div class="pd-thumb ${i===0?'active':''}" data-action="set-media" data-url="${esc(m.url)}" data-type="${m.media_type}">${m.media_type==='video'?`<video src="${esc(m.url)}" muted></video>`:`<img src="${esc(m.url)}">`}</div>`).join('')}</div>`:''}
+      </div>
+      <div>
+        <div class="crumbs"><a href="#/">Home</a> / <a href="#/category/${it.categories?it.categories.slug:''}">${esc(it.categories?it.categories.name:'')}</a></div>
+        <h1 class="pd-name">${esc(it.name)}</h1>
+        <div class="pd-price">${money(it.price_per_day)} <span class="pd-price-unit">/ day</span></div>
+        <div style="margin-top:12px;">${availabilityBadge(it)}</div>
+        <p class="pd-desc">${esc(it.description||'')}</p>
+        <div class="add-row">
+          <div class="qty-stepper">
+            <button data-action="qty-dec" type="button">−</button>
+            <input id="pd-qty" value="1" inputmode="numeric">
+            <button data-action="qty-inc" type="button">+</button>
+          </div>
+          <button class="btn btn-pink" data-action="add-detail" data-id="${it.id}" ${soldOut?'disabled':''} style="flex:1;">${soldOut?'Fully Booked':hasDateRange()?'Add to Booking':'Pick a Date to Book'}</button>
+        </div>
+        <div class="spec-block">
+          <div class="eyebrow" style="margin-bottom:8px;">Specifications</div>
+          ${it.dimensions?`<div class="spec-row"><span class="k">Dimensions</span><span>${esc(it.dimensions)}</span></div>`:''}
+          ${it.capacity?`<div class="spec-row"><span class="k">Capacity</span><span>${esc(it.capacity)}</span></div>`:''}
+          ${it.power_requirement?`<div class="spec-row"><span class="k">Power</span><span>${esc(it.power_requirement)}</span></div>`:''}
+          ${it.setup_notes?`<div class="spec-row"><span class="k">Setup</span><span>${esc(it.setup_notes)}</span></div>`:''}
+          ${!it.dimensions && !it.capacity && !it.power_requirement && !it.setup_notes ? `<span class="badge badge-accent">Contact us for full specs</span>`:''}
+        </div>
+        ${it.security_deposit>0?`<div class="deposit-note">Includes a refundable security deposit of ${money(it.security_deposit)}, added at checkout.</div>`:''}
+      </div>
+    </div>`;
+}
+function mediaTag(m){ return m.media_type==='video' ? `<video src="${esc(m.url)}" controls></video>` : `<img src="${esc(m.url)}" alt="">`; }
+
+/* =========================================================
+   VIEW: BOOKING CART
+   ========================================================= */
+function renderCart(app){
+  if(state.cart.length===0){ app.innerHTML = `<div class="wrap">${emptyState('Your booking is empty','Pick a date and add some fun to get started.')}<div style="text-align:center;"><a href="#/" class="btn btn-pink">Start Booking</a></div></div>`; return; }
+  const days = rentalDays();
+  app.innerHTML = `
+    <div class="wrap cart-layout">
+      <div>
+        <h1 class="h-section" style="margin-bottom:6px;">Your Booking</h1>
+        <div class="event-dates-chip">📅 ${fmtDateShort(state.dateRange.start)}${state.dateRange.end!==state.dateRange.start?' – '+fmtDateShort(state.dateRange.end):''} · ${days} day${days>1?'s':''}</div>
+        <div id="cart-items">${state.cart.map(ci=>cartItemRow(ci,days)).join('')}</div>
+      </div>
+      <div class="summary-card">
+        <h3 style="font-size:16px;margin-bottom:14px;">Booking Summary</h3>
+        <div class="summary-row"><span>Rental Subtotal</span><span class="amt">${money(cartSubtotal())}</span></div>
+        ${cartDeposit()>0?`<div class="summary-row"><span>Security Deposit (refundable)</span><span class="amt">${money(cartDeposit())}</span></div>`:''}
+        <div class="summary-row total"><span>Total</span><span class="amt">${money(cartSubtotal()+cartDeposit())}</span></div>
+        <a href="#/checkout" class="btn btn-pink btn-block" style="margin-top:14px;">Proceed to Checkout</a>
+      </div>
+    </div>`;
+}
+function cartItemRow(i,days){
+  const img = i.image ? `<img src="${esc(i.image)}">` : placeholderImg();
+  return `
+  <div class="cart-item">
+    <div class="ci-thumb">${img}</div>
+    <div>
+      <div class="ci-name">${esc(i.name)}</div>
+      <div class="ci-sub">${money(i.price)}/day × ${days} day${days>1?'s':''}${i.deposit>0?` + ${money(i.deposit)} deposit`:''}</div>
+      <div class="ci-remove" data-action="remove-cart" data-id="${i.id}">Remove</div>
+    </div>
+    <div style="text-align:right;">
+      <div class="qty-stepper" style="margin-bottom:8px;">
+        <button data-action="cart-qty-dec" data-id="${i.id}" type="button">−</button>
+        <input value="${i.qty}" data-cart-qty="${i.id}" inputmode="numeric">
+        <button data-action="cart-qty-inc" data-id="${i.id}" type="button">+</button>
+      </div>
+      <div class="ticket" style="color:var(--pink-dark);font-weight:700;">${money(i.price*i.qty*days+i.deposit*i.qty)}</div>
+    </div>
+  </div>`;
+}
+
+/* =========================================================
+   VIEW: CHECKOUT
+   ========================================================= */
+function renderCheckout(app){
+  if(state.cart.length===0){ navigate('/booking-cart'); return; }
+  const f = state.checkoutForm;
+  app.innerHTML = `
+    <div class="wrap checkout-grid">
+      <div>
+        <h1 class="h-section" style="margin-bottom:20px;">Checkout</h1>
+        <form id="checkout-form">
+          <div class="co-block">
+            <h3>Contact &amp; Delivery</h3>
+            <div class="form-grid">
+              <div class="field"><label>Full Name *</label><input name="name" required value="${esc(f.name)}"></div>
+              <div class="field"><label>Email *</label><input name="email" type="email" required value="${esc(f.email)}"></div>
+              <div class="field"><label>Phone</label><input name="phone" value="${esc(f.phone)}"></div>
+              <div class="field"><label>Country</label><input name="country" value="${esc(f.country)}"></div>
+              <div class="field span2"><label>Delivery Address *</label><input name="address" required value="${esc(f.address)}"></div>
+              <div class="field"><label>City</label><input name="city" value="${esc(f.city)}"></div>
+              <div class="field"><label>State / Region</label><input name="region" value="${esc(f.region)}"></div>
+              <div class="field"><label>Postal Code</label><input name="postal" value="${esc(f.postal)}"></div>
+              <div class="field span2"><label>Event Notes (surface type, gate code, indoor/outdoor)</label><textarea name="eventNotes">${esc(f.eventNotes)}</textarea></div>
+            </div>
+            <div class="delivery-note">Delivery timing and any delivery fee are arranged directly with you after booking — not charged here.</div>
+          </div>
+
+          <div class="co-block">
+            <h3>Payment Method</h3>
+            <div class="pay-methods" id="pay-methods">
+              ${state.paymentMethods.map(m=>`
+                <label class="pay-opt ${f.paymentMethod===m.method?'selected':''}" data-method="${m.method}">
+                  <span class="po-name">${esc(m.display_name)}</span>
+                  <input type="radio" name="paymentMethod" value="${m.method}" ${f.paymentMethod===m.method?'checked':''}>
+                </label>`).join('')}
+            </div>
+            <div id="pay-instructions">${paymentInstructionsHTML()}</div>
+          </div>
+
+          <div class="co-block">
+            <h3>Payment Confirmation <span style="color:var(--ink-faint);font-weight:600;font-size:12.5px;">(optional, speeds up approval)</span></h3>
+            <div class="form-grid">
+              <div class="field span2"><label>Transaction Reference / Note</label><input name="reference" value="${esc(f.reference)}" placeholder="e.g. last 4 digits, confirmation code"></div>
+              <div class="field span2">
+                <label>Payment Screenshot</label>
+                <div class="file-drop" id="file-drop">
+                  <input type="file" id="proof-file" accept="image/*" style="display:none;">
+                  <span id="file-drop-label">Click to upload a screenshot of your payment</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <button class="btn btn-pink btn-block" type="submit" id="place-order-btn" style="padding:15px;font-size:15.5px;">${state.placingOrder?'Submitting…':'Request Booking'}</button>
+        </form>
+      </div>
+
+      <div class="summary-card">
+        <h3 style="font-size:16px;margin-bottom:14px;">Booking Summary</h3>
+        <div class="event-dates-chip">📅 ${fmtDateShort(state.dateRange.start)}${state.dateRange.end!==state.dateRange.start?' – '+fmtDateShort(state.dateRange.end):''} · ${rentalDays()} day${rentalDays()>1?'s':''}</div>
+        <div id="co-items">${state.cart.map(i=>`<div class="summary-row"><span>${esc(i.name)} × ${i.qty}</span><span class="amt">${money(i.price*i.qty*rentalDays())}</span></div>`).join('')}</div>
+        <div id="co-summary">${checkoutSummaryHTML()}</div>
+      </div>
+    </div>`;
+
+  qs('#checkout-form').addEventListener('input', e=>{ const n=e.target.name; if(n) state.checkoutForm[n]=e.target.value; });
+  qsa('.pay-opt').forEach(el=>{
+    el.addEventListener('click', ()=>{
+      state.checkoutForm.paymentMethod = el.dataset.method;
+      qsa('.pay-opt').forEach(x=>x.classList.remove('selected'));
+      el.classList.add('selected');
+      qs(`.pay-opt[data-method="${el.dataset.method}"] input`).checked = true;
+      qs('#pay-instructions').innerHTML = paymentInstructionsHTML();
+      qs('#co-summary').innerHTML = checkoutSummaryHTML();
+    });
+  });
+  qs('#file-drop').addEventListener('click', ()=>qs('#proof-file').click());
+  qs('#proof-file').addEventListener('change', e=>{
+    const file = e.target.files[0];
+    state.paymentProofFile = file || null;
+    qs('#file-drop-label').textContent = file ? file.name : 'Click to upload a screenshot of your payment';
+  });
+  qs('#checkout-form').addEventListener('submit', e=>{ e.preventDefault(); placeBooking(); });
+}
+function paymentInstructionsHTML(){
+  const m = selectedPaymentMethod();
+  if(!m) return `<div style="color:var(--ink-faint);font-size:13px;">Select a payment method above to see instructions.</div>`;
+  const d = m.account_details||{};
+  const rows = Object.entries(d).filter(([k,v])=>v).map(([k,v])=>`<dt>${esc(k.replace(/_/g,' '))}</dt><dd>${esc(v)}</dd>`).join('');
+  return `
+    <div class="pay-instructions">
+      <div style="font-weight:700;margin-bottom:4px;">${esc(m.display_name)}</div>
+      <div style="color:var(--ink-dim);">${esc(m.instructions||'')}</div>
+      ${rows?`<dl>${rows}</dl>`:''}
+      ${m.qr_code_url?`<img src="${esc(m.qr_code_url)}" style="width:120px;margin-top:12px;border-radius:8px;">`:''}
+    </div>`;
+}
+function checkoutSummaryHTML(){
+  const sub = cartSubtotal(), dep = cartDeposit(), disc = currentDiscount(), tot = currentTotal();
+  return `
+    <div class="summary-row"><span>Rental Subtotal</span><span class="amt">${money(sub)}</span></div>
+    ${dep>0?`<div class="summary-row"><span>Security Deposit</span><span class="amt">${money(dep)}</span></div>`:''}
+    ${disc>0?`<div class="summary-row" style="color:var(--success);"><span>Discount</span><span class="amt">−${money(disc)}</span></div>`:''}
+    <div class="summary-row total"><span>Total</span><span class="amt">${money(tot)}</span></div>`;
+}
+async function placeBooking(){
+  const f = state.checkoutForm;
+  if(!f.name||!f.email||!f.address){ toast('Please fill in the required fields.','error'); return; }
+  if(!f.paymentMethod){ toast('Please choose a payment method.','error'); return; }
+  if(state.cart.length===0){ toast('Your booking is empty.','error'); return; }
+  if(!hasDateRange()){ toast('Please select your event date.','error'); return; }
+
+  // final availability re-check before submitting
+  const { data: fresh } = await supabaseC.rpc('get_booked_quantities',{p_start:state.dateRange.start,p_end:state.dateRange.end});
+  const freshMap = {}; (fresh||[]).forEach(r=>freshMap[r.rental_item_id]=+r.booked_qty);
+  for(const ci of state.cart){
+    const item = state.items.find(i=>i.id===ci.id);
+    const avail = item ? Math.max(0,item.quantity_available-(freshMap[ci.id]||0)) : 0;
+    if(ci.qty > avail){ toast(`${ci.name} only has ${avail} left for these dates — please update your booking.`,'error'); state.bookedQtyMap=freshMap; navigate('/booking-cart'); revalidateCartAgainstAvailability(); return; }
+  }
+
+  state.placingOrder = true;
+  qs('#place-order-btn').textContent = 'Submitting…'; qs('#place-order-btn').disabled = true;
+
+  try{
+    let proofPath = null;
+    if(state.paymentProofFile){
+      const path = `proofs/${Date.now()}-${slugify(state.paymentProofFile.name)}`;
+      const { error: upErr } = await supabaseC.storage.from('payment-proofs').upload(path, state.paymentProofFile);
+      if(!upErr) proofPath = path;
+    }
+    const days = rentalDays();
+    const subtotal = cartSubtotal(), deposit = cartDeposit(), discount = currentDiscount(), total = currentTotal();
+    const bookingNumber = 'BK-' + Date.now().toString(36).toUpperCase();
+
+    const { data: booking, error } = await supabaseC.from('bookings').insert({
+      booking_number: bookingNumber,
+      event_start_date: state.dateRange.start, event_end_date: state.dateRange.end,
+      customer_name: f.name, customer_email: f.email, customer_phone: f.phone,
+      delivery_address: f.address, delivery_city: f.city, delivery_region: f.region,
+      delivery_postal_code: f.postal, delivery_country: f.country, event_notes: f.eventNotes,
+      payment_method: f.paymentMethod, payment_reference: f.reference, payment_proof_url: proofPath,
+      subtotal, deposit_total: deposit, discount_amount: discount, total, status:'pending_payment'
+    }).select().single();
+    if(error) throw error;
+
+    const items = state.cart.map(i=>({ booking_id:booking.id, rental_item_id:i.id, item_name:i.name, sku:i.sku, unit_price_per_day:i.price, quantity:i.qty, days, line_total:+(i.price*i.qty*days).toFixed(2) }));
+    const { error: itemErr } = await supabaseC.from('booking_items').insert(items);
+    if(itemErr) throw itemErr;
+
+    state.lastBooking = { ...booking, items: state.cart.slice(), days };
+    state.cart = [];
+    state.checkoutForm = {name:'',email:'',phone:'',address:'',city:'',region:'',postal:'',country:'',eventNotes:'',paymentMethod:'',reference:''};
+    state.paymentProofFile = null;
+    updateCartBadge();
+    navigate('/confirmation');
+  }catch(err){
+    console.error(err);
+    toast('Could not submit booking — please try again.','error');
+  }finally{
+    state.placingOrder = false;
+  }
+}
+
+/* =========================================================
+   VIEW: CONFIRMATION
+   ========================================================= */
+function renderConfirmation(app){
+  const b = state.lastBooking;
+  if(!b){ navigate('/'); return; }
+  const method = state.paymentMethods.find(m=>m.method===b.payment_method);
+  app.innerHTML = `
+    <div class="wrap">
+      <div class="confirm-wrap">
+        <div class="confirm-check"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M20 6L9 17l-5-5"/></svg></div>
+        <h1 class="h-section">Booking Requested!</h1>
+        <div class="booking-num ticket">${esc(b.booking_number)}</div>
+        <p style="color:var(--ink-dim);font-weight:600;">We're confirming your ${esc(method?method.display_name:b.payment_method)} payment now for <strong>${fmtDateShort(b.event_start_date)}${b.event_end_date!==b.event_start_date?' – '+fmtDateShort(b.event_end_date):''}</strong>. You'll hear from us at <strong>${esc(b.customer_email)}</strong> once it's confirmed.</p>
+        <div class="co-block" style="text-align:left;margin-top:26px;">
+          ${b.items.map(i=>`<div class="summary-row"><span>${esc(i.name)} × ${i.qty}</span><span class="amt">${money(i.price*i.qty*b.days)}</span></div>`).join('')}
+          ${b.deposit_total>0?`<div class="summary-row"><span>Security Deposit</span><span class="amt">${money(b.deposit_total)}</span></div>`:''}
+          ${b.discount_amount>0?`<div class="summary-row" style="color:var(--success);"><span>Discount</span><span class="amt">−${money(b.discount_amount)}</span></div>`:''}
+          <div class="summary-row total"><span>Total</span><span class="amt">${money(b.total)}</span></div>
+        </div>
+        <a href="#/" class="btn btn-pink" style="margin-top:24px;">Continue Browsing</a>
+      </div>
+    </div>`;
+}
+
+/* =========================================================
+   EMPTY STATE
+   ========================================================= */
+function emptyState(title, body){
+  return `<div class="empty-state"><h3>${esc(title)}</h3><p>${esc(body)}</p></div>`;
+}
+
+/* =========================================================
+   GLOBAL EVENT DELEGATION
+   ========================================================= */
+document.addEventListener('click', e=>{
+  const t = e.target.closest('[data-action]');
+  if(!t) return;
+  const action = t.dataset.action;
+
+  if(action==='open-date-panel'){ qs('#date-panel').classList.add('open'); }
+  if(action==='quick-add'){ const it = state.items.find(x=>x.id===t.dataset.id); if(it) addToCart(it,1); }
+  if(action==='add-detail'){
+    const it = state.items.find(x=>x.id===t.dataset.id);
+    const qty = +qs('#pd-qty').value || 1;
+    if(it) addToCart(it, qty);
+  }
+  if(action==='qty-inc'){ const el=qs('#pd-qty'); el.value = Math.max(1,(+el.value||1)+1); }
+  if(action==='qty-dec'){ const el=qs('#pd-qty'); el.value = Math.max(1,(+el.value||1)-1); }
+  if(action==='cart-qty-inc'){ const it=state.cart.find(i=>i.id===t.dataset.id); if(it) setQty(it.id, it.qty+1); }
+  if(action==='cart-qty-dec'){ const it=state.cart.find(i=>i.id===t.dataset.id); if(it) setQty(it.id, it.qty-1); }
+  if(action==='remove-cart'){ removeFromCart(t.dataset.id); }
+  if(action==='set-media'){
+    qs('#pd-main').innerHTML = t.dataset.type==='video' ? `<video src="${t.dataset.url}" controls></video>` : `<img src="${t.dataset.url}">`;
+    qsa('.pd-thumb').forEach(x=>x.classList.remove('active')); t.classList.add('active');
+  }
+});
+document.addEventListener('change', e=>{
+  if(e.target.matches('[data-cart-qty]')){ setQty(e.target.dataset.cartQty, +e.target.value||1); }
+});
+qs('#mobile-toggle').addEventListener('click', ()=>qs('#mobile-nav').classList.toggle('open'));
+
+/* =========================================================
+   INIT
+   ========================================================= */
+async function init(){
+  qs('#app').innerHTML = `<div class="loading-row">Loading catalog…</div>`;
+  await loadAll();
+  updateCartBadge();
+  renderRoute();
+}
+init();
+</script>
+</body>
+</html>
