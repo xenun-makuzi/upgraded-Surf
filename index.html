@@ -300,6 +300,22 @@ h1,h2,h3{font-family:var(--font-display);font-weight:700;letter-spacing:-.01em;l
   .why-grid{grid-template-columns:1fr;}
   .rv-card{width:260px;}
 }
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 22px;
+  white-space: nowrap;
+}
+
+.brand-logo {
+  height: 40px; /* Adjust height to match header proportions */
+  width: auto;
+  object-fit: contain;
+  border-radius: 6px; /* Optional rounded corners */
+}
 #mobile-nav{display:none;position:fixed;inset:var(--header-h) 0 0 0;background:var(--cream);z-index:39;overflow:auto;padding:20px;}
 #mobile-nav.open{display:block;}
 #mobile-nav a{display:block;padding:14px 4px;border-bottom:2px dashed var(--border-dark);font-family:var(--font-display);font-size:19px;font-weight:700;}
@@ -309,7 +325,10 @@ h1,h2,h3{font-family:var(--font-display);font-weight:700;letter-spacing:-.01em;l
 
 <header id="site-header">
   <div class="wrap header-row">
-    <a href="#/" class="brand"><span class="brand-mark"></span><span id="brand-name">Marcus Inflatable and Party Rentals.</span></a>
+    <a href="#/" class="brand">
+  <img src="logo.jpg" alt="Marcus Inflatable and Party Rentals Logo" class="brand-logo">
+  <span id="brand-name">Marcus Inflatable and Party Rentals.</span>
+</a>
     <nav class="main-nav">
       <a href="#/">Home</a>
       <div class="nav-shop-wrap">
@@ -1189,5 +1208,18 @@ async function init(){
 }
 init();
 </script>
+<!-- Smartsupp Live Chat script -->
+<script type="text/javascript">
+var _smartsupp = _smartsupp || {};
+_smartsupp.key = '5489c12904818351cf6b4353ba0ecc8decd169bf';
+window.smartsupp||(function(d) {
+  var s,c,o=smartsupp=function(){ o._.push(arguments)};o._=[];
+  s=d.getElementsByTagName('script')[0];c=d.createElement('script');
+  c.type='text/javascript';c.charset='utf-8';c.async=true;
+  c.src='https://www.smartsuppchat.com/loader.js?';s.parentNode.insertBefore(c,s);
+})(document);
+</script>
+<noscript>Powered by <a href="https://www.smartsupp.com" target="_blank">Smartsupp</a></noscript>
+
 </body>
 </html>
